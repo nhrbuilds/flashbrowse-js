@@ -1,0 +1,7 @@
+node_modules/
+packages/flashbrowse/dist/
+packages/flashbrowse-*/bin/*
+.flashbrowse-native-*/
+artifacts/
+*.tgz
+*.log

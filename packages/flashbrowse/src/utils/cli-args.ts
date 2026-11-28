@@ -1,0 +1,32 @@
+import type { FlashbrowseOptions } from "../types/index.js";
+
+function appendValue(args: string[], flag: string, value: string | undefined): void {
+  if (value !== undefined) {
+    if (value.length === 0 || value.startsWith("-")) {
+      args.push(`${flag}=${value}`);
+    } else {
+      args.push(flag, value);
+    }
+  }
+}
+
+export function globalArgs(options: FlashbrowseOptions): string[] {
+  const args: string[] = [];
+  appendValue(args, "--chrome-path", options.chromePath);
+  appendValue(args, "--resource-policy", options.resourcePolicy);
+
+  if (options.textOnly) args.push("--text-only");
+  if (options.fullRender) args.push("--full-render");
+  appendValue(args, "--stealth-profile", options.stealthProfile);
+  if (options.verbose) args.push("--verbose");
+  appendValue(args, "--log-format", options.logFormat);
+  return args;
+}
+
+export function optionArgs(
+  pairs: ReadonlyArray<readonly [flag: string, value: string | undefined]>,
+): string[] {
+  const args: string[] = [];
+  for (const [flag, value] of pairs) appendValue(args, flag, value);
+  return args;
+}
