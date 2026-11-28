@@ -34,13 +34,39 @@ The JavaScript package does not contain Chrome. Use a compatible Chrome installa
 
 ## Requirements and platform support
 
-- Node.js 22 or newer.
-- Linux x64 or arm64 with glibc 2.39 or newer.
-- macOS x64 or arm64.
-- Windows x64.
-- Chrome or Chromium, unless you install the managed browser with `flashbrowse setup`.
+These are runtime requirements for **using the published npm package**, not the development setup for this repository.
 
-Linux musl, Windows arm64, and other targets do not have bundled executables. Provide a compatible `flashbrowse` binary with `FLASHBROWSE_BIN` or the API `binaryPath` option on unsupported targets.
+- **JavaScript runtime:** Use Node.js 22 or newer, or Bun. Install [Node.js](https://nodejs.org/en/download) or [Bun](https://bun.com/docs/installation) for your operating system. The Node.js minimum applies when using Node.js.
+- **Bundled executable platforms:** Linux x64 and arm64 with glibc 2.39 or newer, macOS x64 and arm64, and Windows x64. The glibc requirement applies only to Linux.
+- **Browser:** Chrome or Chromium. Firefox sessions are not supported by the current native runtime.
+
+The bundled Linux executables are dynamically linked to glibc. They are not fully static binaries.
+
+## Native runtime packages
+
+These are operating system libraries required by the bundled `flashbrowse` executable.
+
+**Ubuntu or Debian, x64 or arm64:**
+
+```sh
+sudo apt-get update
+sudo apt-get install -y libc6 libgcc-s1
+getconf GNU_LIBC_VERSION
+```
+
+The reported glibc version must be 2.39 or newer. This command does not make an older Linux distribution meet that minimum. On other Linux distributions, install glibc 2.39 or newer and the package that provides `libgcc_s.so.1`. Linux musl is not supported by the bundled GNU executables.
+
+**macOS:** The executable uses macOS system libraries. No extra system package is required.
+
+**Windows x64:** The executable uses the Microsoft Visual C++ runtime. Install the x64 redistributable if it is missing:
+
+```powershell
+winget install --id Microsoft.VCRedist.2015+.x64 --exact
+```
+
+See Microsoft's [latest supported Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for the official download and details.
+
+On Linux musl, Windows arm64, or another unsupported target, install a compatible `flashbrowse` executable separately. Set `FLASHBROWSE_BIN` or pass the executable path through the API `binaryPath` option.
 
 ## Install in a project
 
