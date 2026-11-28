@@ -11,6 +11,7 @@
     "check": "npm test && npm run check:types",
     "pack:all": "node scripts/pack-all.mjs",
     "publish:all": "bash scripts/publish-all.sh",
+    "version:bump": "node scripts/bump-version.mjs",
     "test:integration": "node scripts/integration.mjs",
     "soak": "node scripts/soak.mjs"
   },
