@@ -1,0 +1,228 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/nhrbuilds/flashbrowse/main/assets/icon.png" alt="flashbrowse icon" width="112" height="112">
+</p>
+
+<h1 align="center">flashbrowse for Node.js</h1>
+
+<p align="center">A typed JavaScript API and command line tool for the <a href="https://github.com/nhrbuilds/flashbrowse">flashbrowse browser controller</a>.</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@nhrbuilds/flashbrowse"><img src="https://img.shields.io/npm/v/@nhrbuilds/flashbrowse" alt="npm version"></a>
+  <a href="https://github.com/nhrbuilds/flashbrowse-js/actions/workflows/ci.yml"><img src="https://github.com/nhrbuilds/flashbrowse-js/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="Apache 2.0 license"></a>
+</p>
+
+The `@nhrbuilds/flashbrowse` package wraps the native `flashbrowse` executable. Use it from TypeScript or JavaScript projects, run the executable as a CLI, or connect it to an MCP client. The Rust project owns the browser controller, native releases, and full browser feature documentation.
+
+## Project links
+
+- [flashbrowse Rust project](https://github.com/nhrbuilds/flashbrowse)
+- [Rust usage guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md)
+- [Rust release notes](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md)
+- [Native releases and binary assets](https://github.com/nhrbuilds/flashbrowse/releases)
+- [flashbrowse-js issues](https://github.com/nhrbuilds/flashbrowse-js/issues)
+
+## What it provides
+
+- Typed `Flashbrowse` methods for the native CLI, including `open`, `act`, `dump`, `bench`, `setup`, `doctor`, `stats`, and `close`.
+- ESM and CommonJS entry points with TypeScript declarations.
+- A `flashbrowse` executable available through npm, plus optional native packages for supported operating systems.
+- A managed MCP client that starts one native process and reuses it across requests.
+- Native release downloads checked against pinned archive sizes and SHA-256 digests during package preparation.
+
+The JavaScript package does not contain Chrome. Use a compatible Chrome installation or install the managed Chrome for Testing build with `flashbrowse setup`.
+
+## Requirements and platform support
+
+- Node.js 22 or newer.
+- Linux x64 or arm64 with glibc 2.39 or newer.
+- macOS x64 or arm64.
+- Windows x64.
+- Chrome or Chromium, unless you install the managed browser with `flashbrowse setup`.
+
+Linux musl, Windows arm64, and other targets do not have bundled executables. Provide a compatible `flashbrowse` binary with `FLASHBROWSE_BIN` or the API `binaryPath` option on unsupported targets.
+
+## Install in a project
+
+Install the package as a dependency:
+
+```sh
+npm install @nhrbuilds/flashbrowse
+```
+
+The package manager installs the matching optional executable package for supported platforms. Install Chrome once if there is no suitable browser on the machine:
+
+```sh
+npx flashbrowse setup
+```
+
+### TypeScript API
+
+```ts
+import { Flashbrowse } from "@nhrbuilds/flashbrowse";
+
+const browser = new Flashbrowse();
+const tree = await browser.open("https://example.com", {
+  sessionId: "example-session",
+  signal: AbortSignal.timeout(30_000),
+});
+
+console.log(tree);
+await browser.close({ sessionId: "example-session" });
+```
+
+`open` returns the native CLI's stdout as a string. The action IDs in that tree can be passed to `act`:
+
+```ts
+const nextTree = await browser.act(3, {
+  sessionId: "example-session",
+  action: "click",
+});
+```
+
+Use `FlashbrowseError` to inspect a failed process call:
+
+```ts
+import { Flashbrowse, FlashbrowseError } from "@nhrbuilds/flashbrowse";
+
+const browser = new Flashbrowse();
+
+try {
+  const tree = await browser.open("https://example.com");
+  console.log(tree);
+} catch (error) {
+  if (error instanceof FlashbrowseError) {
+    console.error(error.message);
+    console.error(error.stderr);
+    console.error(error.exitCode);
+  } else {
+    throw error;
+  }
+}
+```
+
+`FlashbrowseError` also exposes the signal, executable path, argument list, and original cause. Calls accept `AbortSignal` and per-call environment, working directory, and output size options.
+
+The package also exports `startMcpClient()` through `Flashbrowse`. It starts and initializes one MCP server process for reuse:
+
+```ts
+import { Flashbrowse } from "@nhrbuilds/flashbrowse";
+
+const browser = new Flashbrowse();
+const mcp = await browser.startMcpClient();
+
+try {
+  const result = await mcp.callTool("browser_open", {
+    url: "https://example.com",
+  });
+  console.log(result);
+} finally {
+  await mcp.close();
+}
+```
+
+The managed client also provides `listTools`, `request`, and `notify`. Use `startMcp()` when you need the raw child process and its streams. For available browser tools and MCP options, see the [Rust usage guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
+
+## Use the CLI
+
+Use the CLI from an installed project:
+
+```sh
+npx flashbrowse --help
+npx flashbrowse setup
+npx flashbrowse open https://example.com
+```
+
+Install globally if you want `flashbrowse` on your shell path:
+
+```sh
+npm install --global @nhrbuilds/flashbrowse
+flashbrowse setup
+flashbrowse open https://example.com
+```
+
+Common commands:
+
+| Command | Purpose |
+| --- | --- |
+| `flashbrowse open <url>` | Open a page and print its action tree |
+| `flashbrowse open <url> --session-id research` | Keep a browser session for later actions |
+| `flashbrowse act <id> --session-id research --action click` | Act on an ID from the current tree |
+| `flashbrowse close --session-id research` | Close a persistent session |
+| `flashbrowse dump <url> --format markdown` | Extract page content in a selected format |
+| `flashbrowse bench <url>` | Measure browser operation latency and output size |
+| `flashbrowse mcp` | Start the MCP server over standard input and output |
+| `flashbrowse doctor` | Check browser and runtime setup |
+| `flashbrowse stats --json` | Print operation metrics as JSON |
+
+The CLI accepts global options such as `--chrome-path`, `--resource-policy`, `--stealth-profile`, `--verbose`, and `--log-format`. Run `flashbrowse <command> --help` for command options. The full command guide is in the [Rust usage documentation](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
+
+### MCP client configuration
+
+MCP clients that launch stdio servers can run the package CLI with:
+
+```sh
+npx --yes @nhrbuilds/flashbrowse mcp
+```
+
+For example, a client configuration can use this command and argument list:
+
+```json
+{
+  "mcpServers": {
+    "flashbrowse": {
+      "command": "npx",
+      "args": ["--yes", "@nhrbuilds/flashbrowse", "mcp"]
+    }
+  }
+}
+```
+
+See the Rust project's [MCP setup guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md) for client-specific setup and server options.
+
+## Configuration
+
+The wrapper selects an executable in this order:
+
+1. `binaryPath` in `new Flashbrowse({ binaryPath })`.
+2. The `FLASHBROWSE_BIN` environment variable.
+3. The optional executable package for the current platform.
+4. A standalone `flashbrowse` executable on `PATH`.
+
+Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations. Global API options include `resourcePolicy`, `stealthProfile`, `verbose`, and `logFormat`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`.
+
+Update npm-managed binaries through npm:
+
+```sh
+npm update @nhrbuilds/flashbrowse
+```
+
+`flashbrowse update --check` checks the native Rust release channel. Update the npm package with npm itself.
+
+## Development
+
+Clone this repository and install the pinned development tools:
+
+```sh
+git clone https://github.com/nhrbuilds/flashbrowse-js.git
+cd flashbrowse-js
+npm ci
+npm run check
+```
+
+To prepare and test the native npm packages on Linux or macOS:
+
+```sh
+npm run prepare:native
+npm run pack:all
+npm run test:integration
+npm run soak -- --minutes 5
+```
+
+`prepare:native` reads the release tag, archive sizes, and SHA-256 digests from [`scripts/native-release.json`](scripts/native-release.json). It verifies the GitHub release metadata and each archive before staging binaries. Native preparation is explicit and does not run as an install hook.
+
+The source is organized into controllers, services, types, and utilities under [`packages/flashbrowse/src`](packages/flashbrowse/src). The platform packages and release scripts live alongside the wrapper package.
+
+## License
+
+The wrapper and bundled native executable are distributed under the [Apache License 2.0](LICENSE).

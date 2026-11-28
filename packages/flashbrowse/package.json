@@ -1,0 +1,58 @@
+{
+  "name": "@nhrbuilds/flashbrowse",
+  "version": "1.0.0",
+  "description": "TypeScript API and CLI wrapper for the flashbrowse native browser controller",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nhrbuilds/flashbrowse-js.git"
+  },
+  "homepage": "https://github.com/nhrbuilds/flashbrowse-js#readme",
+  "bugs": {
+    "url": "https://github.com/nhrbuilds/flashbrowse-js/issues"
+  },
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "bin": {
+    "flashbrowse": "./dist/esm/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "@types/node": ">=20.17.6"
+  },
+  "optionalDependencies": {
+    "@nhrbuilds/flashbrowse-linux-x64-gnu": "1.0.0",
+    "@nhrbuilds/flashbrowse-linux-arm64-gnu": "1.0.0",
+    "@nhrbuilds/flashbrowse-darwin-x64": "1.0.0",
+    "@nhrbuilds/flashbrowse-darwin-arm64": "1.0.0",
+    "@nhrbuilds/flashbrowse-win32-x64": "1.0.0"
+  },
+  "scripts": {
+    "build": "node ../../scripts/clean-build.mjs && tsc -p ../../tsconfig.esm.json && tsc -p ../../tsconfig.cjs.json && tsc -p ../../tsconfig.types.json && node ../../scripts/finalize-build.mjs",
+    "prepack": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

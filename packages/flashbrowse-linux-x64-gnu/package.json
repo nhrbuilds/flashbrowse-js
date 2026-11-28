@@ -1,0 +1,35 @@
+{
+  "name": "@nhrbuilds/flashbrowse-linux-x64-gnu",
+  "version": "1.0.0",
+  "description": "flashbrowse executable for Linux x64 with GNU libc",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nhrbuilds/flashbrowse-js.git"
+  },
+  "main": "./index.cjs",
+  "types": "./index.d.ts",
+  "files": [
+    "bin",
+    "index.cjs",
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "libc": "glibc",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/assert-native-binary.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
