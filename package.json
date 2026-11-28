@@ -10,6 +10,7 @@
     "check:types": "node scripts/link-local-package.mjs && tsc -p tsconfig.consumer-esm.json && tsc -p tsconfig.consumer-cjs.json",
     "check": "npm test && npm run check:types",
     "pack:all": "node scripts/pack-all.mjs",
+    "publish:all": "bash scripts/publish-all.sh",
     "test:integration": "node scripts/integration.mjs",
     "soak": "node scripts/soak.mjs"
   },

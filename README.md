@@ -221,6 +221,15 @@ npm run soak -- --minutes 5
 
 `prepare:native` reads the release tag, archive sizes, and SHA-256 digests from [`scripts/native-release.json`](scripts/native-release.json). It verifies the GitHub release metadata and each archive before staging binaries. Native preparation is explicit and does not run as an install hook.
 
+To prepare, pack, and publish all six public npm packages in the correct order, log in to npm and run:
+
+```sh
+npm login --registry https://registry.npmjs.org
+npm run publish:all
+```
+
+The script publishes platform packages before the wrapper and skips package versions that are already on npm. It requires Bash and should be run from Linux or macOS. The repository root package is a private development harness. Publish packages through this script instead of running `npm publish` from the repository root.
+
 The source is organized into controllers, services, types, and utilities under [`packages/flashbrowse/src`](packages/flashbrowse/src). The platform packages and release scripts live alongside the wrapper package.
 
 ## License
