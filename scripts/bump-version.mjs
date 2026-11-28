@@ -97,7 +97,14 @@ async function readPackages() {
   if (versions.size !== 1) {
     throw new Error("The wrapper and platform packages must have the same current version.");
   }
-  return { packages, version: packages[0].manifest.version };
+  const version = packages[0].manifest.version;
+  const optionalDependencies = packages[0].manifest.optionalDependencies;
+  for (const { manifest } of packages.slice(1)) {
+    if (optionalDependencies?.[manifest.name] !== version) {
+      throw new Error(`Wrapper optional dependency ${manifest.name} must match version ${version}.`);
+    }
+  }
+  return { packages, version };
 }
 
 async function main() {
@@ -133,6 +140,11 @@ async function main() {
 
   for (const item of packages) {
     item.manifest.version = nextVersion;
+    if (item.directory === "packages/flashbrowse") {
+      for (const platformPackage of packages.slice(1)) {
+        item.manifest.optionalDependencies[platformPackage.manifest.name] = nextVersion;
+      }
+    }
     await writeFile(item.manifestPath, `${JSON.stringify(item.manifest, null, 2)}\n`);
   }
 
