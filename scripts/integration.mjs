@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
@@ -12,6 +12,14 @@ const timeout = () => ({ signal: AbortSignal.timeout(20_000) });
 const page = "data:text/html," + encodeURIComponent(
   "<title>flashbrowse package check</title><h1>Installed package works</h1><button onclick=\"document.querySelector('p').textContent='Browser action worked'\">Click package check</button><p>Waiting for action</p>",
 );
+
+function isWithinDirectory(parentPath, childPath) {
+  const relativePath = path.relative(parentPath, childPath);
+  return relativePath !== ""
+    && relativePath !== ".."
+    && !relativePath.startsWith(`..${path.sep}`)
+    && !path.isAbsolute(relativePath);
+}
 
 if (!process.env.CHROME_PATH) await client.setup({ signal: AbortSignal.timeout(600_000) });
 const browser = new Flashbrowse();
@@ -72,8 +80,15 @@ try {
   assert.match(pdfText, /"path"/u);
   const metadata = JSON.parse(pdfText);
   const pdfPath = path.resolve(metadata.path);
-  assert.ok(pdfPath.startsWith(path.resolve(fileRoot) + path.sep));
-  const pdfBytes = await readFile(pdfPath);
+  const [canonicalFileRoot, canonicalPdfPath] = await Promise.all([
+    realpath(fileRoot),
+    realpath(pdfPath),
+  ]);
+  assert.ok(
+    isWithinDirectory(canonicalFileRoot, canonicalPdfPath),
+    "PDF output must stay inside the configured file root.",
+  );
+  const pdfBytes = await readFile(canonicalPdfPath);
   assert.ok(pdfBytes.subarray(0, 5).equals(Buffer.from("%PDF-")));
   assert.equal(metadata.bytes, pdfBytes.length);
 
