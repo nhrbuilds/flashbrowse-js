@@ -13,6 +13,7 @@ const packageDirectories = [
   "packages/flashbrowse-win32-x64",
 ];
 const nativeReleasePath = "scripts/native-release.json";
+const versionSourcePath = "packages/flashbrowse/src/version.ts";
 const usage = "Usage: bun run version:bump --patch|--minor|--major (or pass patch, minor, or major) [--dry-run]";
 
 function runGit(args, options = {}) {
@@ -98,6 +99,10 @@ async function readPackages() {
     throw new Error("The wrapper and platform packages must have the same current version.");
   }
   const version = packages[0].manifest.version;
+  const versionSource = await readFile(path.join(projectRoot, versionSourcePath), "utf8");
+  if (!versionSource.includes(`flashbrowseClientVersion = "${version}"`)) {
+    throw new Error(`MCP client version source must match package version ${version}.`);
+  }
   const optionalDependencies = packages[0].manifest.optionalDependencies;
   for (const { manifest } of packages.slice(1)) {
     if (optionalDependencies?.[manifest.name] !== version) {
@@ -118,6 +123,7 @@ async function main() {
     const status = runGit(["status", "--porcelain=v1", "-z"], { raw: true });
     const allowedChanges = new Set([
       nativeReleasePath,
+      versionSourcePath,
       ...packageDirectories.map((directory) => `${directory}/package.json`),
     ]);
     const unexpectedChanges = changedPaths(status).filter((file) => !allowedChanges.has(file));
@@ -137,6 +143,11 @@ async function main() {
     process.stdout.write(`Would bump ${packages.length} packages from ${version} to ${nextVersion}, commit the changes, and create tag ${tag}.\n`);
     return;
   }
+
+  await writeFile(
+    path.join(projectRoot, versionSourcePath),
+    `export const flashbrowseClientVersion = "${nextVersion}";\n`,
+  );
 
   for (const item of packages) {
     item.manifest.version = nextVersion;

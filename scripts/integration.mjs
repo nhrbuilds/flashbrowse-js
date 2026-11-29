@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
 
 const packageRoot = process.env.FLASHBROWSE_TEST_ROOT ?? process.cwd();
@@ -33,8 +35,11 @@ try {
   if (sessionOpened) await browser.close({ sessionId, ...timeout() });
 }
 
-const mcp = await browser.startMcpClient({}, timeout());
+const fileRoot = await mkdtemp(path.join(os.tmpdir(), "flashbrowse-js-integration-"));
+let mcp;
 try {
+  // Keep the server alive for the full integration. Tool calls have their own deadlines.
+  mcp = await browser.startMcpClient({ fileRoot }, { signal: AbortSignal.timeout(600_000) });
   const listed = await mcp.listTools({}, { timeoutMs: 20_000 });
   assert.ok(listed.tools.some((tool) => tool.name === "browser_open"));
   assert.ok(listed.tools.some((tool) => tool.name === "browser_act"));
@@ -50,9 +55,39 @@ try {
     action: "click",
   }, { timeoutMs: 20_000 });
   assert.match(acted.content.map((item) => item.text ?? "").join("\n"), /Browser action worked/u);
+
+  const pdfResult = await mcp.callTool("browser_pdf", {
+    name: `package-check-${process.pid}`,
+    paper_width: 4,
+    paper_height: 6,
+    margin_top: 0.1,
+    margin_right: 0.1,
+    margin_bottom: 0.1,
+    margin_left: 0.1,
+    prefer_css_page_size: false,
+    prepare_lazy_content: true,
+    timeout_ms: 5_000,
+  }, { timeoutMs: 30_000 });
+  const pdfText = pdfResult.content.map((item) => item.text ?? "").join("\n");
+  assert.match(pdfText, /"path"/u);
+  const metadata = JSON.parse(pdfText);
+  const pdfPath = path.resolve(metadata.path);
+  assert.ok(pdfPath.startsWith(path.resolve(fileRoot) + path.sep));
+  const pdfBytes = await readFile(pdfPath);
+  assert.ok(pdfBytes.subarray(0, 5).equals(Buffer.from("%PDF-")));
+  assert.equal(metadata.bytes, pdfBytes.length);
+
+  const postPdf = await mcp.callTool("browser_evaluate", { expression: "document.title" }, { timeoutMs: 20_000 });
+  assert.match(postPdf.content.map((item) => item.text ?? "").join("\n"), /flashbrowse package check/u);
 } finally {
-  await mcp.close();
-  assert.equal(mcp.child.exitCode, 0);
+  try {
+    if (mcp) {
+      await mcp.close();
+      assert.equal(mcp.child.exitCode, 0);
+    }
+  } finally {
+    await rm(fileRoot, { recursive: true, force: true });
+  }
 }
 
 process.stdout.write("Installed npm package passed browser and MCP integration checks.\n");

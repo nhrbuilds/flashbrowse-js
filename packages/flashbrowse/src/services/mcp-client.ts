@@ -1,3 +1,4 @@
+import { flashbrowseClientVersion } from "../version.js";
 import { EventEmitter } from "node:events";
 import type { ChildProcess } from "node:child_process";
 import { StringDecoder } from "node:string_decoder";
@@ -155,7 +156,7 @@ export class FlashbrowseMcpClient extends EventEmitter<McpClientEvents> {
     const result = await this.requestRaw<McpInitializeResult>("initialize", {
       protocolVersion,
       capabilities: {},
-      clientInfo: { name: "flashbrowse-js", version: "1.0.0" },
+      clientInfo: { name: "flashbrowse-js", version: flashbrowseClientVersion },
     }, { timeoutMs: this.initializeTimeoutMs });
 
     if (typeof result?.protocolVersion !== "string" || !result.protocolVersion) {

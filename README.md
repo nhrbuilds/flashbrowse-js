@@ -147,7 +147,38 @@ try {
 }
 ```
 
-The managed client also provides `listTools`, `request`, and `notify`. Use `startMcp()` when you need the raw child process and its streams. For available browser tools and MCP options, see the [Rust usage guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.2.0` bundles flashbrowse `v1.6.0`, including faithful PDF preparation and configurable paper layout. This example opens a page, exports it to PDF, and closes the MCP process:
+
+```ts
+import { Flashbrowse } from "@nhrbuilds/flashbrowse";
+
+const browser = new Flashbrowse();
+const mcp = await browser.startMcpClient();
+
+try {
+  await mcp.callTool("browser_open", {
+    url: "https://example.com",
+  });
+
+  const pdf = await mcp.callTool("browser_pdf", {
+    name: "monthly-report",
+    paper_width: 8.27,
+    paper_height: 11.69,
+    margin_top: 0.25,
+    margin_right: 0.25,
+    margin_bottom: 0.25,
+    margin_left: 0.25,
+    prefer_css_page_size: false,
+    prepare_lazy_content: true,
+    timeout_ms: 8_000,
+  });
+  console.log(pdf);
+} finally {
+  await mcp.close();
+}
+```
+
+`browser_pdf` returns the saved PDF path and byte count. See the [Rust usage guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md) for all browser tools and options.
 
 ## Use the CLI
 

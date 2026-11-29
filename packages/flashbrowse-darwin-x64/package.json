@@ -1,6 +1,6 @@
 {
   "name": "@nhrbuilds/flashbrowse-darwin-x64",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "flashbrowse executable for macOS x64",
   "license": "Apache-2.0",
   "repository": {
