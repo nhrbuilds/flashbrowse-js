@@ -147,7 +147,7 @@ try {
 }
 ```
 
-The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.2.0` bundles flashbrowse `v1.6.0`, including faithful PDF preparation and configurable paper layout. This example opens a page, exports it to PDF, and closes the MCP process:
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.2.1` bundles flashbrowse `v1.6.1`, including faithful PDF preparation, configurable paper layout, and fixes for `browser_act` with `select` and for pages whose accessibility tree repeats a node ID. This example opens a page, exports it to PDF, and closes the MCP process:
 
 ```ts
 import { Flashbrowse } from "@nhrbuilds/flashbrowse";
