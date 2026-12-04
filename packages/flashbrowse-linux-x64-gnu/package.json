@@ -1,6 +1,6 @@
 {
   "name": "@nhrbuilds/flashbrowse-linux-x64-gnu",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "flashbrowse executable for Linux x64 with GNU libc",
   "license": "Apache-2.0",
   "repository": {
