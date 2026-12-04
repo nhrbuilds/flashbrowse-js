@@ -2,32 +2,12 @@
 
 import type { ChildProcess } from "node:child_process";
 import { Flashbrowse } from "./controllers/flashbrowse-client.js";
+import { isPackageUpdate } from "./utils/package-update.js";
 
 function signalExitCode(signal: NodeJS.Signals | null): number {
   if (signal === "SIGINT") return 130;
   if (signal === "SIGTERM") return 143;
   return 1;
-}
-
-function isPackageUpdate(args: readonly string[]): boolean {
-  const valueFlags = new Set([
-    "--chrome-path",
-    "--resource-policy",
-    "--stealth-profile",
-    "--log-format",
-  ]);
-  const commands = new Set(["mcp", "open", "act", "dump", "bench", "setup", "doctor", "stats", "update", "close"]);
-  for (let index = 0; index < args.length; index++) {
-    const argument = args[index];
-    if (argument === undefined) continue;
-    if (commands.has(argument)) return argument === "update";
-    if (valueFlags.has(argument)) {
-      index++;
-    } else if (!argument.startsWith("-")) {
-      return false;
-    }
-  }
-  return false;
 }
 
 async function main(): Promise<void> {

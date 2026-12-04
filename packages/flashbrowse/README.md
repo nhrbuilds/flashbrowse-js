@@ -25,7 +25,7 @@ These are runtime and platform requirements for **using the published npm packag
 
 - **JavaScript runtime:** Use Node.js 22 or newer, or Bun. Install [Node.js](https://nodejs.org/en/download) or [Bun](https://bun.com/docs/installation) for your operating system. The Node.js minimum applies when using Node.js.
 - **Bundled executable platforms:** Linux x64 and arm64 with glibc 2.39 or newer, macOS x64 and arm64, and Windows x64. The glibc requirement applies only to Linux.
-- **Browser:** Chrome or Chromium. Firefox sessions are not supported by the current native runtime.
+- **Browser:** Chrome or Chromium by default, or Firefox through WebDriver BiDi. Select Firefox with `--engine firefox`, point at a specific binary with `--firefox-path`, and attach to a running browser with `--bidi-url`.
 
 The bundled Linux executables are dynamically linked to glibc. They are not fully static binaries.
 
@@ -192,9 +192,9 @@ The managed client supports `listTools`, `callTool`, `request`, and `notify`. Th
 
 ## Browser and executable configuration
 
-Chrome discovery checks `chromePath` or `CHROME_PATH`, then the normal system and managed browser locations. Run `flashbrowse setup` to install the managed browser. Use `FLASHBROWSE_BIN` or `binaryPath` to select a custom native executable.
+Chrome discovery checks `chromePath` or `CHROME_PATH`, then the normal system and managed browser locations. Run `flashbrowse setup` to install the managed browser. Use `FLASHBROWSE_BIN` or `binaryPath` to select a custom native executable. Set `engine` to `firefox` with `firefoxPath` to drive Firefox through WebDriver BiDi instead.
 
-Global API options include `resourcePolicy`, `stealthProfile`, `verbose`, and `logFormat`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`.
+Global API options include `engine`, `chromePath`, `firefoxPath`, `resourcePolicy`, `stealthProfile`, `verbose`, and `logFormat`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
 
 The wrapper does not use a shell when it starts the native executable. npm-managed releases are updated with npm:
 

@@ -38,7 +38,7 @@ These are runtime requirements for **using the published npm package**, not the 
 
 - **JavaScript runtime:** Use Node.js 22 or newer, or Bun. Install [Node.js](https://nodejs.org/en/download) or [Bun](https://bun.com/docs/installation) for your operating system. The Node.js minimum applies when using Node.js.
 - **Bundled executable platforms:** Linux x64 and arm64 with glibc 2.39 or newer, macOS x64 and arm64, and Windows x64. The glibc requirement applies only to Linux.
-- **Browser:** Chrome or Chromium. Firefox sessions are not supported by the current native runtime.
+- **Browser:** Chrome or Chromium by default, or Firefox through WebDriver BiDi. Select Firefox with `--engine firefox`, point at a specific binary with `--firefox-path`, and attach to a running browser with `--bidi-url`.
 
 The bundled Linux executables are dynamically linked to glibc. They are not fully static binaries.
 
@@ -147,7 +147,7 @@ try {
 }
 ```
 
-The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.2.1` bundles flashbrowse `v1.6.1`, including faithful PDF preparation, configurable paper layout, and fixes for `browser_act` with `select` and for pages whose accessibility tree repeats a node ID. This example opens a page, exports it to PDF, and closes the MCP process:
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.3.0` bundles flashbrowse `v1.7.0`, which adds the Firefox WebDriver BiDi engine, set-of-marks screenshots, combobox support in `select`, and the resource policy flags. This example opens a page, exports it to PDF, and closes the MCP process:
 
 ```ts
 import { Flashbrowse } from "@nhrbuilds/flashbrowse";
@@ -246,7 +246,7 @@ The wrapper selects an executable in this order:
 3. The optional executable package for the current platform.
 4. A standalone `flashbrowse` executable on `PATH`.
 
-Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations. Global API options include `resourcePolicy`, `stealthProfile`, `verbose`, and `logFormat`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`.
+Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations, or set `engine` and `firefoxPath` to drive Firefox instead. Global API options include `engine`, `chromePath`, `firefoxPath`, `resourcePolicy`, `stealthProfile`, `verbose`, and `logFormat`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
 
 Update npm-managed binaries through npm:
 

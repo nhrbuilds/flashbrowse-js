@@ -4,6 +4,7 @@ export { FlashbrowseMcpClient, FlashbrowseMcpError } from "./services/mcp-client
 export type {
   ActOptions,
   BrowserAction,
+  BrowserEngine,
   CloseOptions,
   DoctorOptions,
   DumpFormat,

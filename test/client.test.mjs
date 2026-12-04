@@ -20,6 +20,44 @@ test("passes command arguments without changing stdout", { skip: !isPosix }, asy
   assert.equal(output, "--resource-policy agent-default open https://example.com --session-id session one --user-data-dir /tmp/chrome profile\n");
 });
 
+test("passes the engine, Firefox path and BiDi endpoint to the native CLI", { skip: !isPosix }, async () => {
+  const client = new Flashbrowse({
+    binaryPath: "/bin/echo",
+    engine: "firefox",
+    firefoxPath: "/opt/firefox/firefox",
+  });
+
+  const output = await client.open("https://example.com", { bidiUrl: "ws://127.0.0.1:4444" });
+
+  assert.equal(
+    output,
+    "--engine firefox --firefox-path /opt/firefox/firefox open https://example.com --bidi-url ws://127.0.0.1:4444\n",
+  );
+});
+
+test("passes the BiDi endpoint to the MCP server", { skip: !isPosix }, async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "flashbrowse-mcp-args-"));
+  const executable = path.join(directory, "flashbrowse");
+  const argumentFile = path.join(directory, "args.txt");
+  await writeFile(executable, `#!/bin/sh
+printf '%s\\n' "$@" > '${argumentFile}'
+`);
+  await chmod(executable, 0o755);
+
+  try {
+    const client = new Flashbrowse({ binaryPath: executable, engine: "firefox" });
+    const child = await client.startMcp({ bidiUrl: "ws://127.0.0.1:4444" });
+    await new Promise((resolve) => child.once("close", resolve));
+    const recorded = await readFile(argumentFile, "utf8");
+    assert.match(recorded, /^--engine$/mu);
+    assert.match(recorded, /^firefox$/mu);
+    assert.match(recorded, /^--bidi-url$/mu);
+    assert.match(recorded, /^ws:\/\/127\.0\.0\.1:4444$/mu);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("preserves empty and dash-prefixed values as option payloads", { skip: !isPosix }, async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "flashbrowse-args-test-"));
   const executable = path.join(directory, "flashbrowse");

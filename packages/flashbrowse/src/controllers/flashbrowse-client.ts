@@ -61,7 +61,7 @@ export class Flashbrowse {
       }
       activeSessions.set(sessionPath, "opening");
     }
-    const args = commandArgs("open", [["--session-id", options.sessionId], ["--cdp-url", options.cdpUrl], ["--user-data-dir", options.userDataDir]]);
+    const args = commandArgs("open", [["--session-id", options.sessionId], ["--cdp-url", options.cdpUrl], ["--bidi-url", options.bidiUrl], ["--user-data-dir", options.userDataDir]]);
     args.splice(1, 0, url);
     if (!sessionId || !sessionPath) return this.run(args, runOptions(options));
     let releaseLock: (() => Promise<void>) | undefined;
@@ -191,6 +191,7 @@ export class Flashbrowse {
   startMcp(options: McpOptions = {}, spawnOptions: SpawnOptions = {}): Promise<ChildProcess> {
     const args = commandArgs("mcp", [
       ["--cdp-url", options.cdpUrl],
+      ["--bidi-url", options.bidiUrl],
       ["--user-data-dir", options.userDataDir],
       ["--storage-state-root", options.storageStateRoot],
       ["--file-root", options.fileRoot],

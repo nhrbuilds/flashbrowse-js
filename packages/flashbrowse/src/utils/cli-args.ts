@@ -12,7 +12,9 @@ function appendValue(args: string[], flag: string, value: string | undefined): v
 
 export function globalArgs(options: FlashbrowseOptions): string[] {
   const args: string[] = [];
+  appendValue(args, "--engine", options.engine);
   appendValue(args, "--chrome-path", options.chromePath);
+  appendValue(args, "--firefox-path", options.firefoxPath);
   appendValue(args, "--resource-policy", options.resourcePolicy);
 
   if (options.textOnly) args.push("--text-only");

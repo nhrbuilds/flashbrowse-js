@@ -1,5 +1,7 @@
 import type { StdioOptions } from "node:child_process";
 
+/** Browser engine accepted by the flashbrowse CLI. */
+export type BrowserEngine = "chrome" | "chromium" | "firefox";
 /** Resource loading mode accepted by the flashbrowse CLI. */
 export type ResourcePolicy = "agent-default" | "text-only" | "full-render";
 export type StealthProfile = "host-native" | "windows";
@@ -18,7 +20,11 @@ export type BrowserAction =
   | "upload";
 
 export interface GlobalCliOptions {
+  /** Browser engine: `chrome` (default) or `firefox` (WebDriver BiDi). */
+  engine?: BrowserEngine;
   chromePath?: string;
+  /** Explicit Firefox binary, used with `engine: "firefox"`. */
+  firefoxPath?: string;
   textOnly?: boolean;
   fullRender?: boolean;
   resourcePolicy?: ResourcePolicy;
@@ -50,6 +56,8 @@ export interface SpawnOptions extends RunOptions {
 export interface OpenOptions extends RunOptions {
   sessionId?: string;
   cdpUrl?: string;
+  /** Attach to an existing Firefox WebDriver BiDi endpoint instead of launching. */
+  bidiUrl?: string;
   userDataDir?: string;
 }
 
@@ -88,6 +96,8 @@ export interface CloseOptions extends RunOptions {
 /** Options for the long-running MCP stdio server. */
 export interface McpOptions extends RunOptions {
   cdpUrl?: string;
+  /** Attach to an existing Firefox WebDriver BiDi endpoint instead of launching. */
+  bidiUrl?: string;
   userDataDir?: string;
   storageStateRoot?: string;
   fileRoot?: string;
