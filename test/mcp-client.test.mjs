@@ -84,12 +84,35 @@ test("reuses one initialized MCP process for generic concurrent requests and too
       await assert.rejects(client.request("test/echo", { cyclic }), /JSON serializable/u);
       assert.deepEqual(await client.listTools(), { tools: [{ name: "example" }] });
       const order = [];
+      let resolveBothNotifications;
+      const bothNotifications = new Promise((resolve) => {
+        resolveBothNotifications = resolve;
+      });
       client.on("notification", (notification) => {
-        if (notification.method === "test/response") order.push(notification.params.value);
+        if (notification.method === "test/response") {
+          order.push(notification.params.value);
+          if (order.length === 2) resolveBothNotifications();
+        }
       });
       const slow = client.request("test/echo", { value: "slow", delay: 30 });
       const fast = client.request("test/echo", { value: "fast", delay: 1 });
       assert.deepEqual(await Promise.all([slow, fast]), [{ value: "slow" }, { value: "fast" }]);
+      // The server writes a notification after the response of the same
+      // request, so the slow notification can still be on the wire when the
+      // response promise resolves: the reader may see the two lines in
+      // separate chunks, and the promise continues before the second chunk
+      // is read. Wait for both notifications instead of assuming they were
+      // already delivered.
+      await Promise.race([
+        bothNotifications,
+        new Promise((_resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new Error("Timed out waiting for both test/response notifications.")),
+            2_000
+          );
+          timer.unref();
+        }),
+      ]);
       assert.deepEqual(order, ["fast", "slow"]);
       const transportErrors = [];
       client.on("transportError", (error) => transportErrors.push(error));
