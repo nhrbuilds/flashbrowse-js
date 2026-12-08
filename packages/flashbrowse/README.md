@@ -194,7 +194,7 @@ The managed client supports `listTools`, `callTool`, `request`, and `notify`. Th
 
 Chrome discovery checks `chromePath` or `CHROME_PATH`, then the normal system and managed browser locations. Run `flashbrowse setup` to install the managed browser. Use `FLASHBROWSE_BIN` or `binaryPath` to select a custom native executable. Set `engine` to `firefox` with `firefoxPath` to drive Firefox through WebDriver BiDi instead.
 
-Global API options include `engine`, `chromePath`, `firefoxPath`, `resourcePolicy`, `stealthProfile`, `verbose`, and `logFormat`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
+Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
 
 The wrapper does not use a shell when it starts the native executable. npm-managed releases are updated with npm:
 

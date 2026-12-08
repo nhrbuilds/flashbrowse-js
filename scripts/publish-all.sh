@@ -20,6 +20,11 @@ if ! npm whoami --registry "$registry" >/dev/null 2>&1; then
   exit 1
 fi
 
+# The pin records which wrapper release it belongs to. Publishing a
+# wrapper version against the native release of another one is a mistake this
+# refuses to let through.
+node scripts/check-native-pin.mjs "$version"
+
 npm run prepare:native
 npm run pack:all
 

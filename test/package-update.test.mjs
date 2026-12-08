@@ -14,6 +14,8 @@ test("finds a self update behind every value flag", () => {
   assert.equal(isPackageUpdate(["--engine", "firefox", "update"]), true);
   assert.equal(isPackageUpdate(["--firefox-path", "/opt/firefox/firefox", "update"]), true);
   assert.equal(isPackageUpdate(["--bidi-url", "ws://127.0.0.1:4444", "update"]), true);
+  assert.equal(isPackageUpdate(["--chrome-variant", "full", "update"]), true);
+  assert.equal(isPackageUpdate(["--wss-ca-file", "/tmp/ca.pem", "update"]), true);
   assert.equal(isPackageUpdate(["--engine", "firefox", "--verbose", "update"]), true);
 });
 

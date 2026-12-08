@@ -6,6 +6,8 @@
   "scripts": {
     "build": "npm run build --prefix packages/flashbrowse",
     "prepare:native": "node scripts/prepare-native.mjs",
+    "pin:native": "node scripts/pin-native-release.mjs",
+    "check:native-pin": "node scripts/check-native-pin.mjs",
     "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
     "check:types": "node scripts/link-local-package.mjs && tsc -p tsconfig.consumer-esm.json && tsc -p tsconfig.consumer-cjs.json",
     "check": "npm test && npm run check:types",

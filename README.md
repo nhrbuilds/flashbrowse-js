@@ -246,7 +246,7 @@ The wrapper selects an executable in this order:
 3. The optional executable package for the current platform.
 4. A standalone `flashbrowse` executable on `PATH`.
 
-Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations, or set `engine` and `firefoxPath` to drive Firefox instead. Global API options include `engine`, `chromePath`, `firefoxPath`, `resourcePolicy`, `stealthProfile`, `verbose`, and `logFormat`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
+Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations, or set `engine` and `firefoxPath` to drive Firefox instead. Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
 
 Update npm-managed binaries through npm:
 
@@ -277,6 +277,14 @@ npm run soak -- --minutes 5
 ```
 
 `prepare:native` reads the release tag, archive sizes, and SHA-256 digests from [`scripts/native-release.json`](scripts/native-release.json). It verifies the GitHub release metadata and each archive before staging binaries. Native preparation is explicit and does not run as an install hook.
+
+To pin a newer native release, write the pin from the published GitHub release:
+
+```sh
+npm run pin:native -- v1.8.0 --wrapper-version 1.4.0
+```
+
+The command reads the release metadata, checks every archive against the digest the release publishes, extracts the executable and records its digest too. The pin names the wrapper version it belongs to, and `npm run publish:all` refuses to publish a wrapper version against the native release of another one. Re-pin before every release that ships a newer native binary.
 
 To prepare, pack, and publish all six public npm packages in the correct order, log in to npm and run:
 

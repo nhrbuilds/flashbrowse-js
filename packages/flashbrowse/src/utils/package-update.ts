@@ -20,10 +20,12 @@ const VALUE_FLAGS = new Set([
   "--engine",
   "--chrome-path",
   "--firefox-path",
+  "--chrome-variant",
   "--resource-policy",
   "--stealth-profile",
   "--log-format",
   "--bidi-url",
+  "--wss-ca-file",
 ]);
 
 /**

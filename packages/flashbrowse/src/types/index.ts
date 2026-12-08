@@ -6,6 +6,8 @@ export type BrowserEngine = "chrome" | "chromium" | "firefox";
 export type ResourcePolicy = "agent-default" | "text-only" | "full-render";
 export type StealthProfile = "host-native" | "windows";
 export type LogFormat = "text" | "json";
+/** Chromium build the native binary should prefer. */
+export type ChromeVariant = "shell" | "full";
 export type DumpFormat = "markdown" | "axtree" | "axtree-nested" | "raw" | "fidelity";
 export type BrowserAction =
   | "click"
@@ -25,6 +27,12 @@ export interface GlobalCliOptions {
   chromePath?: string;
   /** Explicit Firefox binary, used with `engine: "firefox"`. */
   firefoxPath?: string;
+  /** Chromium build to prefer: the small headless shell or the full Chrome build. */
+  chromeVariant?: ChromeVariant;
+  /** PEM bundle of extra certificate authorities for an encrypted `wss://` endpoint. */
+  wssCaFile?: string;
+  /** Accept any certificate for an encrypted `wss://` endpoint. */
+  wssInsecure?: boolean;
   textOnly?: boolean;
   fullRender?: boolean;
   resourcePolicy?: ResourcePolicy;

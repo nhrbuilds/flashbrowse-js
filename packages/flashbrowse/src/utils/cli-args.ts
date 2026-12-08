@@ -15,7 +15,10 @@ export function globalArgs(options: FlashbrowseOptions): string[] {
   appendValue(args, "--engine", options.engine);
   appendValue(args, "--chrome-path", options.chromePath);
   appendValue(args, "--firefox-path", options.firefoxPath);
+  appendValue(args, "--chrome-variant", options.chromeVariant);
   appendValue(args, "--resource-policy", options.resourcePolicy);
+  appendValue(args, "--wss-ca-file", options.wssCaFile);
+  if (options.wssInsecure) args.push("--wss-insecure");
 
   if (options.textOnly) args.push("--text-only");
   if (options.fullRender) args.push("--full-render");
