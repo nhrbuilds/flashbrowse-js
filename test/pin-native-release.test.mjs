@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import { deflateRawSync, gzipSync } from "node:zlib";
-import { expectedAssets, pinNativeRelease } from "../scripts/pin-native-release.mjs";
+import { expectedAssets, parseArguments, pinNativeRelease } from "../scripts/pin-native-release.mjs";
 
 function elf(machine) {
   const binary = Buffer.alloc(24);
@@ -161,6 +161,19 @@ test("refuses to pin a release without published digests", async () => {
     () => pinNativeRelease("v1.8.0", { fetchImpl: fakeFetch(false) }),
     /no published SHA-256 digest/u,
   );
+});
+
+test("reads the wrapper version as the value of its option", () => {
+  // The documented command is `pin:native -- v1.8.0 --wrapper-version 1.4.0`,
+  // so the value of the option is not a positional argument.
+  const parsed = parseArguments(["v1.8.0", "--wrapper-version", "1.4.0"]);
+  assert.equal(parsed.tag, "v1.8.0");
+  assert.equal(parsed.wrapperVersion, "1.4.0");
+  assert.equal(parsed.dryRun, false);
+});
+
+test("refuses a second positional argument", () => {
+  assert.throws(() => parseArguments(["v1.8.0", "1.4.0"]), /Usage/u);
 });
 
 test("refuses to pin a release that is not published yet", async () => {

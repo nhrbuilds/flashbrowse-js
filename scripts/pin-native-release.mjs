@@ -34,11 +34,16 @@ async function currentWrapperVersion() {
   return manifest.version;
 }
 
-function parseArguments(args) {
+export function parseArguments(args) {
   const known = ["--dry-run", "--wrapper-version"];
   const unknownOptions = args.filter((arg) => arg.startsWith("--") && !known.includes(arg));
   if (unknownOptions.length > 0) throw new Error(usage);
-  const positional = args.filter((arg) => !arg.startsWith("--"));
+  const positional = args.filter((arg, index) => {
+    if (arg.startsWith("--")) return false;
+    // The value of --wrapper-version belongs to the option, so it is not a
+    // positional argument.
+    return args[index - 1] !== "--wrapper-version";
+  });
   if (positional.length !== 1) throw new Error(usage);
   if (!/^v\d+\.\d+\.\d+$/u.test(positional[0])) throw new Error(`Expected a release tag such as v1.8.0, received ${positional[0]}.`);
   let wrapperVersion;
