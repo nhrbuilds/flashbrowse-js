@@ -147,7 +147,7 @@ try {
 }
 ```
 
-The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.3.0` bundles flashbrowse `v1.7.0`, which adds the Firefox WebDriver BiDi engine, set-of-marks screenshots, combobox support in `select`, and the resource policy flags. This example opens a page, exports it to PDF, and closes the MCP process:
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.4.1` bundles flashbrowse `v1.8.2`, which renders a page the same way on both engines, adds `tap` on Firefox and on the command line, answers an HTTP auth challenge in `browser_open`, and reads the page once per `browser_verify` call. This example opens a page, exports it to PDF, and closes the MCP process:
 
 ```ts
 import { Flashbrowse } from "@nhrbuilds/flashbrowse";
@@ -281,7 +281,7 @@ npm run soak -- --minutes 5
 To pin a newer native release, write the pin from the published GitHub release:
 
 ```sh
-npm run pin:native -- v1.8.0 --wrapper-version 1.4.0
+npm run pin:native -- v1.8.2 --wrapper-version 1.4.1
 ```
 
 The command reads the release metadata, checks every archive against the digest the release publishes, extracts the executable and records its digest too. The pin names the wrapper version it belongs to, and `npm run publish:all` refuses to publish a wrapper version against the native release of another one. Re-pin before every release that ships a newer native binary.
