@@ -20,6 +20,7 @@ The `@nhrbuilds/flashbrowse` package wraps the native `flashbrowse` executable. 
 - [Rust usage guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md)
 - [Rust release notes](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md)
 - [Native releases and binary assets](https://github.com/nhrbuilds/flashbrowse/releases)
+- [Wrapper changelog](CHANGELOG.md)
 - [flashbrowse-js issues](https://github.com/nhrbuilds/flashbrowse-js/issues)
 
 ## What it provides
@@ -147,7 +148,7 @@ try {
 }
 ```
 
-The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.4.1` bundles flashbrowse `v1.8.2`, which renders a page the same way on both engines, adds `tap` on Firefox and on the command line, answers an HTTP auth challenge in `browser_open`, and reads the page once per `browser_verify` call. This example opens a page, exports it to PDF, and closes the MCP process:
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.5.0` bundles flashbrowse `v1.11.0`, which keeps the same `Title:`, `URL:` and `Role: "name"` lines and the same action IDs. A sentence an ancestor line already carries is now written once, so the 34-page fixture corpus costs 10,820 cl100k_base tokens instead of 11,163. `--tree-format compact` is an opt-in role-coded grammar for 13.7 percent fewer tokens again, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line. The MCP server adds `browser_snapshot`, takes `target` and `filename` on the tree tools, declares `http_auth` on `browser_open`, and refuses an argument its schema does not declare or a value of the wrong type by naming the key, where it used to accept either in silence. `http_auth` answers each challenge once, so refused credentials fail with an error that names them instead of Chrome's `net::ERR_TOO_MANY_RETRIES`, and the credentials apply only to the origin the call named. Every fixture page has a recorded tree per engine and grammar, so a dropped or reworded line fails the native build. This example opens a page, exports it to PDF, and closes the MCP process:
 
 ```ts
 import { Flashbrowse } from "@nhrbuilds/flashbrowse";
@@ -237,6 +238,28 @@ For example, a client configuration can use this command and argument list:
 
 See the Rust project's [MCP setup guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md) for client-specific setup and server options.
 
+## Performance
+
+These numbers come from the native `v1.11.0` binary this package bundles, on a
+Linux machine with one browser session at a time. The
+[benchmark report](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/benchmarks.md)
+carries the same runs with their methods and conditions.
+
+| Measurement | Result |
+| --- | --- |
+| Tree cost over 34 fixture pages, `cl100k_base` | 10,820 tokens, against 11,163 on `v1.8.2`; `o200k_base` 10,814 against 11,157 |
+| The same pages with `--tree-format compact` | 9,336 tokens, 13.7 percent under the default grammar |
+| Chrome, 30 minute sequential soak | 16,480 tool calls at 9.15 calls/s, p50 3 ms, p95 1,360 ms, 0 errors |
+| Firefox, 30 minute sequential soak | 12,300 tool calls at 6.83 calls/s, p50 2 ms, p95 1,407 ms, 0 errors |
+| Dedupe sweeps, 14 fixture pages, 19 public pages, 5 stress pages | 0 defects on both engines |
+| Recorded fixture trees | 59 pages, both grammars, both engines |
+
+The token rows count the tree one `dump --format fidelity` call produces for
+each fixture page, tokenized with real tokenizers, one page at a time. The soak
+rows are the native `v18` suite on Chrome 159.0.8154.58 and Firefox 162.0. A
+sweep page whose content changed between its two renders is reported as
+unstable, not as a defect, which is why some pages of a sweep are skipped.
+
 ## Configuration
 
 The wrapper selects an executable in this order:
@@ -281,7 +304,7 @@ npm run soak -- --minutes 5
 To pin a newer native release, write the pin from the published GitHub release:
 
 ```sh
-npm run pin:native -- v1.8.2 --wrapper-version 1.4.1
+npm run pin:native -- v1.11.0 --wrapper-version 1.5.0
 ```
 
 The command reads the release metadata, checks every archive against the digest the release publishes, extracts the executable and records its digest too. The pin names the wrapper version it belongs to, and `npm run publish:all` refuses to publish a wrapper version against the native release of another one. Re-pin before every release that ships a newer native binary.

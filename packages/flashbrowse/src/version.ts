@@ -1,1 +1,1 @@
-export const flashbrowseClientVersion = "1.4.1";
+export const flashbrowseClientVersion = "1.5.0";

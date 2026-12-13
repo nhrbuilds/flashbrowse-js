@@ -1,0 +1,103 @@
+# Changelog - flashbrowse-js
+
+All notable changes to the npm wrapper. Format:
+[Keep a Changelog](https://keepachangelog.com/en/1.0.0/). This project uses
+stable SemVer versions. The browser controller itself is documented in the
+[native flashbrowse changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md),
+and each entry here names the native release the wrapper ships.
+
+## [1.5.0]
+
+Ships native flashbrowse `v1.11.0`, four releases ahead of the `v1.8.2` that
+1.4.1 bundled. This entry is what changes for a TypeScript, CLI, or MCP user;
+the [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md)
+has the full record from 1.9.0 to 1.11.0.
+
+### Added
+
+- **`browser_snapshot` (MCP).** Read the page again without acting on it, with
+  the `geometry`, `max_depth`, `tree_format` and `target` arguments a tree tool
+  takes. A default call returns exactly the tree `browser_open` returns.
+- **`--tree-format compact`.** An opt-in role-coded grammar that writes the
+  same nodes, in the same order, with the same action IDs and states. On the
+  34-page fixture corpus it costs 13.7 percent fewer cl100k_base tokens than
+  the default (9,336 against 10,820). The default stays `text`.
+- **`--target <id>`.** Render one action ID and its descendants instead of the
+  whole page. An ID the current tree does not have is an explicit failure, not
+  an empty tree: the CLI exits non-zero without writing the `--out` file and an
+  MCP call returns an error.
+- **`--out <path>`, and `filename` on the MCP tree tools.** Write the tree to a
+  file and answer with one summary line (where it went, bytes, lines, action
+  IDs), so a large tree costs one line of context. A path that is a symbolic
+  link is refused by name.
+- **`browser_open` declares `http_auth`.** The argument shipped in the native
+  binary 1.4.1 bundles but was missing from `tools/list`, so no client could
+  discover it.
+
+### Changed
+
+- **The default tree is smaller, and its shape is unchanged.** The `Title:` and
+  `URL:` header, the `Role: "name"` lines and every action ID stay as they
+  were. A sentence an ancestor line already carries is now printed once, and a
+  plain text line that repeats the page title is no longer printed under the
+  header that carries it. On the fixture corpus the tree costs 10,820
+  cl100k_base tokens against 11,163 for 1.4.1.
+- **MCP refuses an argument it cannot use.** All 25 tools declare
+  `additionalProperties: false`, so an unknown key, a value of the wrong type,
+  an out-of-range number or an unknown enum member is an invalid-params error
+  that names the key, checked before a browser starts. A `timeout_ms` above the
+  ceiling a tool used to cut it to is now refused instead of silently reduced:
+  60000 for `browser_screenshot` and `browser_pdf`, 20000 for
+  `browser_downloads`, 30000 for `browser_wait_for`. A caller that relied on
+  the old leniency will see these calls fail.
+- **The tree of every fixture page is recorded.** 59 pages, both grammars and
+  both engines, 236 expectations in the native suite. A release can no longer
+  drop, rename or reword a line without the native build failing, which is what
+  keeps an upgrade from quietly changing how a page renders.
+
+### Fixed
+
+- **Wrong `http_auth` credentials are reported, not retried.** The native
+  session used to answer every challenge with the configured credentials, so a
+  server that refused them was re-challenged until Chrome gave up with
+  `net::ERR_TOO_MANY_RETRIES`, and the call failed naming neither the request
+  nor the credentials. Each request is answered once now, a re-challenge is
+  cancelled, and the call fails with an error that says the credentials were
+  refused and how many requests were.
+- **The credentials belong to the origin the caller named.** A navigation to
+  another origin, a subresource of another origin, or a challenge reported as
+  coming from a proxy is never answered with them. A later `open` of the same
+  origin is still answered.
+- **A second authenticated open uses its own credentials.** The task answering
+  challenges outlived the call that started it, so a second `open` on the same
+  session was answered with the first call's credentials and a correct second
+  pair was reported as refused. One call now owns one answerer.
+- **A Firefox tab launch that loses its browsing context is attempted three
+  times.** Firefox can discard the context a session is about to create, which
+  arrives as `no such frame` carrying `DiscardedBrowsingContext`. Only that
+  error retries, with the same 100 ms pause, and the third failure still fails
+  the session rather than hiding it.
+
+### Known limits
+
+- **The frame completeness note can call a loading frame empty.** A child frame
+  that is still arriving is reported in the `empty` bucket because a two second
+  budget expired, not because the frame has no document. This is the note
+  `browser_open` prints about frames it did not read. The cause is in the
+  native settle loop, and the change that would fix it broke pages with a stuck
+  frame, so it is not in this release.
+- **The Firefox launch retry is not proved against a real discard.** No test
+  forces Firefox to discard a browsing context, because the browser does that
+  when it unloads a tab itself and WebDriver BiDi has no command for the state.
+  The retry is proved at the protocol boundary and against the two failures
+  Windows CI recorded.
+- **The storage-state download wait is margin, not a fix.** The 20 second wait
+  in the native suite did not come from a reproduced failure: the test passed in
+  twelve runs under load with the wait put back to 5 seconds.
+
+## Earlier releases
+
+Versions 1.0.0 to 1.4.1 shipped between 2026-11-28 and 2026-12-10 and have no
+entries here. Each one is described by its release commit in the git history
+(`git log --grep "Prepare release"`), and 1.4.1 is the version this file
+replaces.
