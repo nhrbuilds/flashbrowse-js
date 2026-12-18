@@ -1,46 +1,46 @@
 {
-  "tag": "v1.12.0",
-  "wrapperVersion": "1.6.0",
+  "tag": "v1.12.1",
+  "wrapperVersion": "1.6.1",
   "assets": [
     {
       "name": "flashbrowse-linux-x86_64.tar.gz",
       "packageDirectory": "flashbrowse-linux-x64-gnu",
       "executable": "flashbrowse",
-      "size": 4415769,
-      "sha256": "9d0b0d79d3c1c4fdb4b776fdaa13d761ba8f8fe573aeb6caf1f5aa9d3e82dc9c",
-      "binarySha256": "adcaf2284db1a2b478518804f87ce2beacdc7d3bf0218b0c9d75cffecc9c2809"
+      "size": 4419097,
+      "sha256": "e5f4e7bad17b0732b94b1efffdedcadf367bfad5556c3989aa561c64543a8428",
+      "binarySha256": "494ad8c5e68e6f93475ce0cca9e055a113d1798000b757c952692fbd999b7da4"
     },
     {
       "name": "flashbrowse-linux-aarch64.tar.gz",
       "packageDirectory": "flashbrowse-linux-arm64-gnu",
       "executable": "flashbrowse",
-      "size": 4218107,
-      "sha256": "6af40f871ed80449c42081afaa86f41ba796f885a4c8021759c30dd9a4819ef0",
-      "binarySha256": "a9ed38aa2d8ef280737dbe1be49231bd6cf48eef509eae14513bd4ee72ea6f19"
+      "size": 4227677,
+      "sha256": "a4b19ec4319dc458e054fb60773b70c5f28f931d300d225b9e08ce84baf5ac0b",
+      "binarySha256": "caa5038a72d48e9b760dfae491add6bb4c19cf4710075d04f651f845d6189154"
     },
     {
       "name": "flashbrowse-macos-x86_64.tar.gz",
       "packageDirectory": "flashbrowse-darwin-x64",
       "executable": "flashbrowse",
-      "size": 4275490,
-      "sha256": "5163d9b4482d4c3e8cd8aed958aff4b32e3fa5b1a6f90b9b36f5d447a136f160",
-      "binarySha256": "1343a7be58e71b22acf48a99e962ab3fe506c64da0a35ba4abcc63eadcec366b"
+      "size": 4280633,
+      "sha256": "823e91a51be999aae182d2932ecd1b821dfdc8fdac220d39178c96dbffee0e02",
+      "binarySha256": "4622ceca0fbcf38762d755dee1b14ad72caaa662aa1dc203eca246798a5e343b"
     },
     {
       "name": "flashbrowse-macos-aarch64.tar.gz",
       "packageDirectory": "flashbrowse-darwin-arm64",
       "executable": "flashbrowse",
-      "size": 3957952,
-      "sha256": "54c4c53290e2ef3b6478c7390f7738f91442db434016868804de4fb2b8c03200",
-      "binarySha256": "abe8eb6445d590a77f9047ff1d2282e278bbfe6f097ad1fb4cfd9203cfff118f"
+      "size": 3961322,
+      "sha256": "48ec477c7ad1690c0a18f2c02b7dd562979ea3e7f533b0e55b61d153ec64d34f",
+      "binarySha256": "8444620618b8fae1d0d30cb116d8483a2f668e7411392062bd21ed03dae551d7"
     },
     {
       "name": "flashbrowse-windows-x86_64.zip",
       "packageDirectory": "flashbrowse-win32-x64",
       "executable": "flashbrowse.exe",
-      "size": 4886600,
-      "sha256": "ecca941687270b0e481bfb984a95ba340590eadfad2ba95e0638ebb262113522",
-      "binarySha256": "6f979f9cb7e8c0bfd194256b6ada053f4985de47febf4a901c9cf38b58d9e5f4"
+      "size": 4888814,
+      "sha256": "7123952db967c6b48f9b07819b2ff50d3a41ed8b14441c33c33df1771a9043fd",
+      "binarySha256": "435d8b534a186b77c8208fcd81a7a0c749b92e7da0ebc606671190dc61773527"
     }
   ]
 }

@@ -150,7 +150,7 @@ try {
 
 `callTool` resolves for a tool failure too: the server reports one as a successful response carrying `isError: true`, which is what MCP specifies. Check `result.isError` before reading `result.content`.
 
-The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.6.0` bundles flashbrowse `v1.12.0`. `--tree-format compact` is an opt-in role-coded grammar, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line; `open` and `dump` take all of them as `treeFormat`, `target` and `out`. `--outline`, `--auto-outline-tokens` and `--section` are the opt-in context-budget mode, which answers a large page with a structural outline of section handles and exact subtree sizes instead of the whole tree. See the [wrapper changelog](CHANGELOG.md) for the 1.6.0 fixes and the [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md) for the controller itself. This example opens a page, exports it to PDF, and closes the MCP process:
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.6.1` bundles flashbrowse `v1.12.1`. `--tree-format compact` is an opt-in role-coded grammar, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line; `open` and `dump` take all of them as `treeFormat`, `target` and `out`. `--outline`, `--auto-outline-tokens` and `--section` are the opt-in context-budget mode, which answers a large page with a structural outline of section handles and exact subtree sizes instead of the whole tree. See the [wrapper changelog](CHANGELOG.md) for the 1.6.x fixes and the [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md) for the controller itself. This example opens a page, exports it to PDF, and closes the MCP process:
 
 ```ts
 import { Flashbrowse } from "@nhrbuilds/flashbrowse";
@@ -243,7 +243,7 @@ See the Rust project's [MCP setup guide](https://github.com/nhrbuilds/flashbrows
 ## Performance
 
 These numbers were recorded on the native `v1.11.0` binary, on a Linux machine
-with one browser session at a time; `1.6.0` bundles `v1.12.0`. The
+with one browser session at a time; `1.6.1` bundles `v1.12.1`. The
 [benchmark report](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/benchmarks.md)
 carries the same runs with their methods and conditions.
 
@@ -314,7 +314,7 @@ npm run soak -- --minutes 5
 To pin a newer native release, write the pin from the published GitHub release:
 
 ```sh
-npm run pin:native -- v1.12.0 --wrapper-version 1.6.0
+npm run pin:native -- v1.12.1 --wrapper-version 1.6.1
 ```
 
 The command reads the release metadata, checks every archive against the digest the release publishes, extracts the executable and records its digest too. The pin names the wrapper version it belongs to, and `npm run publish:all` refuses to publish a wrapper version against the native release of another one. Re-pin before every release that ships a newer native binary.

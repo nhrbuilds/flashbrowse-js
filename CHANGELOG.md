@@ -6,6 +6,28 @@ stable SemVer versions. The browser controller itself is documented in the
 [native flashbrowse changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md),
 and each entry here names the native release the wrapper ships.
 
+## [1.6.1]
+
+Ships native flashbrowse `v1.12.1`, a patch release for Firefox startup and
+navigation on a loaded host. No wrapper API changes.
+
+### Fixed (native)
+
+- **A Firefox launch no longer fails when the browser never yields a usable
+  tab.** The failure carries the attempts in order, and a browser flashbrowse
+  launched is replaced once when its startup never yields an addressable
+  context. An attached browser is never replaced.
+- **A tab a launch had to create in the background is brought to the front
+  before its first navigation**, and a navigation that still times out says
+  whether the retry's activation worked and how many requests the browser
+  reported, which separates a navigation the browser dropped from one nothing
+  answered.
+- **The Firefox test server keeps accepting after an aborted connection**,
+  which on Windows used to leave the next navigation unanswered.
+
+The [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md)
+has the full record.
+
 ## [1.6.0]
 
 Ships native flashbrowse `v1.12.0`. The full native record, including the
