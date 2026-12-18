@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import path from "node:path";
 import test from "node:test";
-import { Flashbrowse } from "../packages/flashbrowse/dist/esm/index.js";
+import { pathToFileURL } from "node:url";
+
+// The CI legs that run this check install the packed packages instead of
+// building the checkout, so the entry point comes from the installed package
+// when a test root is given.
+const entryPoint = process.env.FLASHBROWSE_TEST_ROOT
+  ? path.join(process.env.FLASHBROWSE_TEST_ROOT, "node_modules", "@nhrbuilds", "flashbrowse", "dist/esm/index.js")
+  : path.resolve(import.meta.dirname, "../packages/flashbrowse/dist/esm/index.js");
+const { Flashbrowse } = await import(pathToFileURL(entryPoint).href);
 
 // The typed API claims to reach the native CLI. That claim is only true for the
 // binary it ships beside, so this gate compares the two directly. It needs a
