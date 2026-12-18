@@ -9,8 +9,11 @@ export type LogFormat = "text" | "json";
 /** Chromium build the native binary should prefer. */
 export type ChromeVariant = "shell" | "full";
 export type DumpFormat = "markdown" | "axtree" | "axtree-nested" | "raw" | "fidelity";
+/** Text grammar for a rendered tree, matching `--tree-format`. */
+export type TreeFormat = "text" | "compact";
 export type BrowserAction =
   | "click"
+  | "tap"
   | "double_click"
   | "right_click"
   | "drag_and_drop"
@@ -37,6 +40,12 @@ export interface GlobalCliOptions {
   fullRender?: boolean;
   resourcePolicy?: ResourcePolicy;
   stealthProfile?: StealthProfile;
+  /** Disable the browser sandbox, or `false` to keep it on when the environment enables it. */
+  noSandbox?: boolean;
+  /** Allow `file://` URLs, or `false` to keep them closed when the environment allows them. */
+  allowFile?: boolean;
+  /** Text grammar for a rendered tree: `text` (default) or `compact`. */
+  treeFormat?: TreeFormat;
   verbose?: boolean;
   logFormat?: LogFormat;
 }
@@ -61,7 +70,32 @@ export interface SpawnOptions extends RunOptions {
   stdio?: StdioOptions;
 }
 
-export interface OpenOptions extends RunOptions {
+/**
+ * Options that select the opt-in structural outline a tree-returning command
+ * renders. `open`, `dump` and `act` all take them.
+ */
+export interface OutlineOptions {
+  /** Render a structural outline with section handles instead of the full tree. */
+  outline?: boolean;
+  /** Render the outline automatically when the full tree would exceed this token estimate. */
+  autoOutlineTokens?: number;
+  /** Render only this section handle, such as `s2`, from an outline. */
+  section?: string;
+}
+
+/** Options that shape the tree `open` and `dump` render, matching the native flags. */
+export interface TreeRenderOptions extends OutlineOptions {
+  /** Append a bounding box to every actionable line, in viewport CSS pixels. */
+  geometry?: boolean;
+  /** Drop nodes deeper than this level. The output states how many were omitted. */
+  maxDepth?: number;
+  /** Render only this action ID and its descendants. */
+  target?: number;
+  /** Write the tree to this file and print one summary line instead of the tree. */
+  out?: string;
+}
+
+export interface OpenOptions extends RunOptions, TreeRenderOptions {
   sessionId?: string;
   cdpUrl?: string;
   /** Attach to an existing Firefox WebDriver BiDi endpoint instead of launching. */
@@ -69,19 +103,30 @@ export interface OpenOptions extends RunOptions {
   userDataDir?: string;
 }
 
-export interface ActOptions extends RunOptions {
+export interface ActOptions extends RunOptions, OutlineOptions {
   sessionId: string;
   action?: BrowserAction;
   value?: string;
 }
 
-export interface DumpOptions extends RunOptions {
+export interface DumpOptions extends RunOptions, TreeRenderOptions {
   format?: DumpFormat;
   noPrune?: boolean;
+  /** Fail when the extraction looks incomplete. */
+  strict?: boolean;
+  /** Fail when the extraction carries fewer words than this. 0 does not check. */
+  minWords?: number;
+}
+
+export interface BenchOptions extends RunOptions {
+  /** Also measure the cost of the opt-in geometry on the same page. */
+  geometry?: boolean;
 }
 
 export interface SetupOptions extends RunOptions {
   force?: boolean;
+  /** Which Chromium build to download: the small headless shell (default) or full Chrome. */
+  chrome?: ChromeVariant;
 }
 
 export interface DoctorOptions extends RunOptions {
@@ -115,7 +160,10 @@ export interface McpOptions extends RunOptions {
 export interface McpClientOptions {
   /** Default timeout for each MCP request. Defaults to 125 seconds. */
   requestTimeoutMs?: number;
-  /** Timeout for MCP initialization. Defaults to 10 seconds. */
+  /**
+   * Timeout for MCP initialization. Defaults to 20 seconds, which outlasts the
+   * server's own startup probe so the server's error wins the race.
+   */
   initializeTimeoutMs?: number;
   /** Time to wait for in-flight calls and graceful server shutdown. Defaults to 5 seconds. */
   shutdownTimeoutMs?: number;

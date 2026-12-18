@@ -39,8 +39,18 @@ test("checks release API metadata against pinned archive digests and sizes", asy
   assert.throws(() => archiveInternals.verifyRelease(corrupt, release), /does not match/u);
 });
 
-function tarArchive(executable) {
-  const members = [["flashbrowse", executable], ["README.md", Buffer.from("readme")], ["install.sh", Buffer.from("install")]];
+const tarMembers = (executable, extra = []) => [
+  ["flashbrowse", executable],
+  ["README.md", Buffer.from("readme")],
+  ["install.sh", Buffer.from("install")],
+  ...extra,
+];
+
+function tarArchive(executable, extra = []) {
+  return tarFromMembers(tarMembers(executable, extra));
+}
+
+function tarFromMembers(members) {
   const chunks = [];
   for (const [name, contents] of members) {
     const header = Buffer.alloc(512);
@@ -71,8 +81,18 @@ function crc32(contents) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function zipArchive(executable) {
-  const files = [["flashbrowse.exe", executable], ["install.ps1", Buffer.from("install")], ["README.md", Buffer.from("readme")]];
+const zipMembers = (executable, extra = []) => [
+  ["flashbrowse.exe", executable],
+  ["install.ps1", Buffer.from("install")],
+  ["README.md", Buffer.from("readme")],
+  ...extra,
+];
+
+function zipArchive(executable, extra = []) {
+  return zipFromFiles(zipMembers(executable, extra));
+}
+
+function zipFromFiles(files) {
   const localParts = [];
   const centralParts = [];
   let offset = 0;
@@ -127,6 +147,56 @@ test("extracts only the expected executable from release tar and zip archives", 
   const zipBinary = archiveInternals.readZipBinary(zipArchive(windowsExecutable), zipAsset);
   archiveInternals.verifyExecutable(zipBinary, zipAsset);
   assert.deepEqual(zipBinary, windowsExecutable);
+});
+
+test("accepts a release archive that adds a checksum file or a license", () => {
+  const linuxExecutable = Buffer.alloc(24);
+  Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1]).copy(linuxExecutable);
+  linuxExecutable.writeUInt16LE(62, 18);
+  const tarAsset = { name: "flashbrowse-linux-x86_64.tar.gz", executable: "flashbrowse" };
+  const additions = [["SHA256SUMS", Buffer.from("digest  flashbrowse-linux-x86_64.tar.gz")], ["LICENSE", Buffer.from("Apache License 2.0")]];
+  assert.deepEqual(archiveInternals.readTarBinary(tarArchive(linuxExecutable, additions), tarAsset), linuxExecutable);
+
+  const windowsExecutable = Buffer.from("MZ windows executable");
+  const zipAsset = { name: "flashbrowse-windows-x86_64.zip", executable: "flashbrowse.exe" };
+  const zipAdditions = [["SHA256SUMS", Buffer.from("digest  flashbrowse-windows-x86_64.zip")], ["LICENSE", Buffer.from("Apache License 2.0")]];
+  assert.deepEqual(archiveInternals.readZipBinary(zipArchive(windowsExecutable, zipAdditions), zipAsset), windowsExecutable);
+});
+
+test("rejects a release archive that drops a required file, nests one, or repeats one", () => {
+  const linuxExecutable = Buffer.alloc(24);
+  Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1]).copy(linuxExecutable);
+  linuxExecutable.writeUInt16LE(62, 18);
+  const tarAsset = { name: "flashbrowse-linux-x86_64.tar.gz", executable: "flashbrowse" };
+  const completeTar = tarMembers(linuxExecutable);
+  assert.throws(
+    () => archiveInternals.readTarBinary(tarFromMembers(completeTar.slice(0, 2)), tarAsset),
+    /is missing install\.sh/u,
+  );
+  assert.throws(
+    () => archiveInternals.readTarBinary(tarFromMembers([...completeTar.slice(0, 2), ["install.sh", Buffer.from("install")], ["nested/SHA256SUMS", Buffer.from("x")]]), tarAsset),
+    /Unexpected tar entry nested\/SHA256SUMS/u,
+  );
+  assert.throws(
+    () => archiveInternals.readTarBinary(tarFromMembers([...completeTar, ["README.md", Buffer.from("again")]]), tarAsset),
+    /Duplicate tar entry README\.md/u,
+  );
+
+  const windowsExecutable = Buffer.from("MZ windows executable");
+  const zipAsset = { name: "flashbrowse-windows-x86_64.zip", executable: "flashbrowse.exe" };
+  const completeZip = zipMembers(windowsExecutable);
+  assert.throws(
+    () => archiveInternals.readZipBinary(zipFromFiles(completeZip.slice(0, 2)), zipAsset),
+    /is missing README\.md/u,
+  );
+  assert.throws(
+    () => archiveInternals.readZipBinary(zipFromFiles([...completeZip, ["./x", Buffer.from("x")]]), zipAsset),
+    /Unexpected zip entry/u,
+  );
+  assert.throws(
+    () => archiveInternals.readZipBinary(zipFromFiles([...completeZip, ["SHA256SUMS", Buffer.from("x")], ["SHA256SUMS", Buffer.from("x")]]), zipAsset),
+    /Duplicate zip entry SHA256SUMS/u,
+  );
 });
 
 test("rejects corrupt and truncated native archives", () => {

@@ -14,7 +14,7 @@ const packageDirectories = [
 ];
 const nativeReleasePath = "scripts/native-release.json";
 const versionSourcePath = "packages/flashbrowse/src/version.ts";
-const usage = "Usage: bun run version:bump --patch|--minor|--major (or pass patch, minor, or major) [--dry-run]";
+const usage = "Usage: bun run version:bump --patch|--minor|--major (or pass patch, minor, or major) [--dry-run] [--no-commit]";
 
 function runGit(args, options = {}) {
   const result = spawnSync("git", args, {
@@ -40,21 +40,23 @@ function changedPaths(statusOutput) {
 }
 
 function parseArguments(args) {
-  const unknownOptions = args.filter((arg) => arg.startsWith("--") && !["--dry-run", "--patch", "--minor", "--major"].includes(arg));
+  const switches = ["--dry-run", "--no-commit"];
+  const unknownOptions = args.filter((arg) => arg.startsWith("--") && ![...switches, "--patch", "--minor", "--major"].includes(arg));
   if (unknownOptions.length > 0) throw new Error(usage);
 
   const dryRun = args.includes("--dry-run");
+  const commit = !args.includes("--no-commit");
   const bumpFlags = args
-    .filter((arg) => arg !== "--dry-run")
+    .filter((arg) => !switches.includes(arg))
     .filter((arg) => ["--patch", "--minor", "--major"].includes(arg))
     .map((arg) => arg.slice(2));
-  const positional = args.filter((arg) => arg !== "--dry-run" && !arg.startsWith("--"));
+  const positional = args.filter((arg) => !switches.includes(arg) && !arg.startsWith("--"));
   if (bumpFlags.length + positional.length !== 1) {
     throw new Error(usage);
   }
   const bump = bumpFlags[0] ?? positional[0];
   if (!["patch", "minor", "major"].includes(bump)) throw new Error(usage);
-  return { bump, dryRun };
+  return { bump, dryRun, commit };
 }
 
 function bumpVersion(version, bump) {
@@ -113,13 +115,15 @@ async function readPackages() {
 }
 
 async function main() {
-  const { bump, dryRun } = parseArguments(process.argv.slice(2));
+  const { bump, dryRun, commit } = parseArguments(process.argv.slice(2));
   const gitRoot = runGit(["rev-parse", "--show-toplevel"]);
   if (path.resolve(gitRoot) !== projectRoot) {
     throw new Error("Run this command from the flashbrowse-js repository.");
   }
 
-  if (!dryRun) {
+  // `--no-commit` leaves the version edits in the working tree for review, so
+  // the tree is expected to hold the release work already.
+  if (!dryRun && commit) {
     const status = runGit(["status", "--porcelain=v1", "-z"], { raw: true });
     const allowedChanges = new Set([
       nativeReleasePath,
@@ -157,6 +161,12 @@ async function main() {
       }
     }
     await writeFile(item.manifestPath, `${JSON.stringify(item.manifest, null, 2)}\n`);
+  }
+
+  if (!commit) {
+    process.stdout.write(`Updated ${packages.length} packages to ${nextVersion} in the working tree.\n`);
+    process.stdout.write(`Nothing was committed or tagged; the release commit and tag ${tag} are left to the release step.\n`);
+    return;
   }
 
   const changedFiles = changedPaths(runGit(["status", "--porcelain=v1", "-z"], { raw: true }));

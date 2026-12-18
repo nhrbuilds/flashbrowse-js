@@ -4,6 +4,26 @@ import path from "node:path";
 const maxArchiveBytes = 64 * 1024 * 1024;
 const maxBinaryBytes = 64 * 1024 * 1024;
 
+/**
+ * Files every release archive has to carry, and the entry names that are
+ * allowed beside them.
+ *
+ * A release may add a file such as `SHA256SUMS` or `LICENSE`, and refusing the
+ * whole archive for it would block `npm run prepare:native` for a harmless
+ * addition. Any further entry has to be a plain top-level file name, so a
+ * directory, a nested path and a duplicate stay refused.
+ */
+const requiredTarEntries = new Set(["flashbrowse", "README.md", "install.sh"]);
+const requiredZipEntries = new Set(["flashbrowse.exe", "install.ps1", "README.md"]);
+
+function isPlainEntryName(name) {
+  return name.length > 0 && !name.includes("/") && !name.includes("\\") && name !== "." && name !== "..";
+}
+
+function missingEntries(required, seen) {
+  return [...required].filter((name) => !seen.has(name));
+}
+
 function readTarBinary(archive, asset) {
   let contents;
   try {
@@ -14,7 +34,7 @@ function readTarBinary(archive, asset) {
 
   let offset = 0;
   let found;
-  let count = 0;
+  const seen = new Set();
   while (offset + 512 <= contents.length) {
     const header = contents.subarray(offset, offset + 512);
     if (header.every((byte) => byte === 0)) break;
@@ -38,10 +58,11 @@ function readTarBinary(archive, asset) {
       throw new Error(`Invalid tar entry size for ${entryName} in ${asset.name}.`);
     }
     if (type !== 0 && type !== 48) throw new Error(`Unexpected non-file tar entry ${entryName} in ${asset.name}.`);
-    if (!new Set(["flashbrowse", "README.md", "install.sh"]).has(entryName)) {
+    if (!requiredTarEntries.has(entryName) && !isPlainEntryName(entryName)) {
       throw new Error(`Unexpected tar entry ${entryName} in ${asset.name}.`);
     }
-    count++;
+    if (seen.has(entryName)) throw new Error(`Duplicate tar entry ${entryName} in ${asset.name}.`);
+    seen.add(entryName);
     if (entryName === asset.executable) {
       if (found) throw new Error(`Duplicate executable entry in ${asset.name}.`);
       const mode = Number.parseInt(header.subarray(100, 108).toString("ascii").trim().replace(/\0.*$/u, ""), 8);
@@ -53,8 +74,13 @@ function readTarBinary(archive, asset) {
     offset += 512 + Math.ceil(size / 512) * 512;
   }
 
-  if (offset + 512 > contents.length || !found || count !== 3) {
-    throw new Error(`${asset.name} is missing its expected three regular files or tar terminator.`);
+  const missing = missingEntries(requiredTarEntries, seen);
+  if (offset + 512 > contents.length || !found || missing.length > 0) {
+    throw new Error(
+      missing.length > 0
+        ? `${asset.name} is missing ${missing.join(", ")}.`
+        : `${asset.name} is missing its tar terminator or ${asset.executable}.`,
+    );
   }
   return found;
 }
@@ -90,7 +116,7 @@ function readZipBinary(archive, asset) {
   const directorySize = archive.readUInt32LE(directoryOffset + 12);
   const declaredOffset = archive.readUInt32LE(directoryOffset + 16);
   const commentLength = archive.readUInt16LE(directoryOffset + 20);
-  if (disk || directoryDisk || diskEntries !== totalEntries || totalEntries !== 3 || directoryOffset + 22 + commentLength !== archive.length) {
+  if (disk || directoryDisk || diskEntries !== totalEntries || directoryOffset + 22 + commentLength !== archive.length) {
     throw new Error(`Unsupported or invalid zip directory in ${asset.name}.`);
   }
   if (declaredOffset + directorySize !== directoryOffset) {
@@ -119,9 +145,10 @@ function readZipBinary(archive, asset) {
     }
     const name = archive.subarray(offset + 46, nameEnd).toString("utf8");
     if (name.startsWith("/") || name.split(/[\\/]/u).includes("..")) throw new Error(`Unsafe zip entry path in ${asset.name}.`);
-    if (!new Set(["flashbrowse.exe", "install.ps1", "README.md"]).has(name) || entries.has(name)) {
-      throw new Error(`Unexpected or duplicate zip entry ${name} in ${asset.name}.`);
+    if (!requiredZipEntries.has(name) && !isPlainEntryName(name)) {
+      throw new Error(`Unexpected zip entry ${name} in ${asset.name}.`);
     }
+    if (entries.has(name)) throw new Error(`Duplicate zip entry ${name} in ${asset.name}.`);
     entries.add(name);
 
     if (name === asset.executable) {
@@ -149,8 +176,13 @@ function readZipBinary(archive, asset) {
     offset = nextOffset;
   }
 
-  if (offset !== declaredOffset + directorySize || entries.size !== 3 || !executable) {
-    throw new Error(`${asset.name} is missing its expected three files.`);
+  const missing = missingEntries(requiredZipEntries, entries);
+  if (offset !== declaredOffset + directorySize || !executable || missing.length > 0) {
+    throw new Error(
+      missing.length > 0
+        ? `${asset.name} is missing ${missing.join(", ")}.`
+        : `${asset.name} is missing its executable ${asset.executable}.`,
+    );
   }
   return executable;
 }

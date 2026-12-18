@@ -1,11 +1,28 @@
 import flashbrowse = require("@nhrbuilds/flashbrowse");
 
-const browser = new flashbrowse.Flashbrowse({ resourcePolicy: "full-render" });
+const browser = new flashbrowse.Flashbrowse({ resourcePolicy: "full-render", treeFormat: "text", noSandbox: false });
 const result: Promise<string> = browser.open("https://example.com");
-const options: flashbrowse.McpClientOptions = { requestTimeoutMs: 125_000 };
+const treeOptions: flashbrowse.TreeRenderOptions = { geometry: true, maxDepth: 2, target: 9, outline: true, autoOutlineTokens: 2_000, section: "s1" };
+const openOptions: flashbrowse.OpenOptions = { ...treeOptions, sessionId: "example-session", out: "tree.txt" };
+const dumpOptions: flashbrowse.DumpOptions = { format: "markdown", strict: true, minWords: 1 };
+const action: flashbrowse.BrowserAction = "tap";
+const setupOptions: flashbrowse.SetupOptions = { chrome: "shell" };
+const benchOptions: flashbrowse.BenchOptions = { geometry: true };
+const options: flashbrowse.McpClientOptions = { requestTimeoutMs: 125_000, initializeTimeoutMs: 20_000 };
 const client: Promise<flashbrowse.FlashbrowseMcpClient> = browser.startMcpClient({}, {}, options);
 const error: flashbrowse.FlashbrowseMcpError | undefined = undefined;
+const opened: Promise<string> = browser.open("https://example.com", openOptions);
+const dumped: Promise<string> = browser.dump("https://example.com", dumpOptions);
+const outlineOptions: flashbrowse.OutlineOptions = { outline: true, autoOutlineTokens: 1_500, section: "s1" };
+const acted: Promise<string> = browser.act(3, { sessionId: "example-session", action, ...outlineOptions });
+const benched: Promise<string> = browser.bench([], benchOptions);
+const setup: Promise<string> = browser.setup(setupOptions);
 void result;
+void opened;
+void dumped;
+void acted;
+void benched;
+void setup;
 void error;
 void client.then(async (mcp) => {
   const tools: Promise<flashbrowse.McpListToolsResult> = mcp.listTools();

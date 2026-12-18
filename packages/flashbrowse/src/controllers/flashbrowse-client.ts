@@ -1,13 +1,22 @@
 import type { ChildProcess } from "node:child_process";
 import { FlashbrowseError } from "../errors.js";
 import { FlashbrowseMcpClient, validateMcpClientOptions } from "../services/mcp-client.js";
-import { optionArgs } from "../utils/cli-args.js";
+import { optionArgs, treeArgs } from "../utils/cli-args.js";
 import { BinaryResolver } from "../services/binary-resolver.js";
 import { FlashbrowseProcess } from "../services/process-runner.js";
 import { processEnvironment, runOptions } from "../utils/environment.js";
-import { activeSessions, acquireSessionLock, closeAttachedTarget, persistentSessionPath, sessionFileExists } from "../services/session-state.js";
+import {
+  activeSessions,
+  acquireSessionLock,
+  closeAttachedTarget,
+  persistentSessionPath,
+  readSessionRecord,
+  sessionFileExists,
+  sessionRecordIsLive,
+} from "../services/session-state.js";
 import type {
   ActOptions,
+  BenchOptions,
   CloseOptions,
   DoctorOptions,
   DumpOptions,
@@ -63,6 +72,7 @@ export class Flashbrowse {
     }
     const args = commandArgs("open", [["--session-id", options.sessionId], ["--cdp-url", options.cdpUrl], ["--bidi-url", options.bidiUrl], ["--user-data-dir", options.userDataDir]]);
     args.splice(1, 0, url);
+    args.push(...treeArgs(options));
     if (!sessionId || !sessionPath) return this.run(args, runOptions(options));
     let releaseLock: (() => Promise<void>) | undefined;
     try {
@@ -72,7 +82,12 @@ export class Flashbrowse {
       throw error;
     }
     try {
-      if (await sessionFileExists(sessionPath)) {
+      // The native `open` refuses only while the recorded browser is alive and
+      // is still that browser, and drops a record whose browser is gone. Mirror
+      // that decision instead of refusing on the file's existence: a session
+      // whose browser was killed must not wedge this id forever.
+      const record = await readSessionRecord(sessionPath);
+      if (record && await sessionRecordIsLive(record)) {
         if (existingReservation === "open") activeSessions.set(sessionPath, "open");
         else activeSessions.delete(sessionPath);
         const message = existingReservation === "open"
@@ -93,20 +108,16 @@ export class Flashbrowse {
       return output;
     } catch (error) {
       try {
-        let targetClosed = true;
-        try {
-          await closeAttachedTarget(sessionPath, AbortSignal.timeout(1_000));
-        } catch {
-          targetClosed = false;
-        }
-        if (targetClosed) {
-          await this.run(commandArgs("close", [["--session-id", sessionId]]), {
-            cwd: options.cwd ?? this.options.cwd,
-            env: options.env,
-            maxOutputBytes: 4_096,
-            signal: AbortSignal.timeout(1_000),
-          }).catch(() => undefined);
-        }
+        // Close the attached tab first, while the endpoint still answers, then
+        // remove the record. Both are best effort: the error being reported is
+        // the one that failed the open.
+        await closeAttachedTarget(sessionPath, AbortSignal.timeout(1_000)).catch(() => undefined);
+        await this.run(commandArgs("close", [["--session-id", sessionId]]), {
+          cwd: options.cwd ?? this.options.cwd,
+          env: options.env,
+          maxOutputBytes: 4_096,
+          signal: AbortSignal.timeout(1_000),
+        }).catch(() => undefined);
       } finally {
         if (await sessionFileExists(sessionPath).catch(() => true)) activeSessions.set(sessionPath, "open");
         else activeSessions.delete(sessionPath);
@@ -123,24 +134,34 @@ export class Flashbrowse {
       ["--session-id", options.sessionId],
       ["--action", options.action],
       ["--value", options.value],
+      ["--auto-outline-tokens", options.autoOutlineTokens === undefined ? undefined : String(options.autoOutlineTokens)],
+      ["--section", options.section],
     ]));
+    if (options.outline) args.push("--outline");
     return this.run(args, runOptions(options));
   }
 
   /** Dumps one of the CLI's supported representations for a URL. */
   dump(url: string, options: DumpOptions = {}): Promise<string> {
-    const args = commandArgs("dump", [["--format", options.format]]);
+    const args = commandArgs("dump", [
+      ["--format", options.format],
+      ["--min-words", options.minWords === undefined ? undefined : String(options.minWords)],
+    ]);
     if (options.noPrune) args.push("--no-prune");
+    if (options.strict) args.push("--strict");
+    args.push(...treeArgs(options));
     args.splice(1, 0, url);
     return this.run(args, runOptions(options));
   }
 
-  bench(urls: readonly string[] = [], options: RunOptions = {}): Promise<string> {
-    return this.run(["bench", ...urls], options);
+  bench(urls: readonly string[] = [], options: BenchOptions = {}): Promise<string> {
+    return this.run(["bench", ...urls, ...(options.geometry ? ["--geometry"] : [])], runOptions(options));
   }
 
   setup(options: SetupOptions = {}): Promise<string> {
-    return this.run(["setup", ...(options.force ? ["--force"] : [])], runOptions(options));
+    const args = commandArgs("setup", [["--chrome", options.chrome]]);
+    if (options.force) args.push("--force");
+    return this.run(args, runOptions(options));
   }
 
   doctor(options: DoctorOptions = {}): Promise<string> {
@@ -175,10 +196,21 @@ export class Flashbrowse {
     }
     activeSessions.set(sessionPath, "opening");
     let releaseLock: (() => Promise<void>) | undefined;
+    let targetFailure: { error: unknown } | undefined;
     try {
       releaseLock = await acquireSessionLock(sessionPath);
-      await closeAttachedTarget(sessionPath, options.signal);
-      return await this.run(args, runOptions(options));
+      // The attached tab is closed while its endpoint still answers. When that
+      // fails, the record is still removed so the id is usable again, and the
+      // failure is reported after the cleanup.
+      try {
+        await closeAttachedTarget(sessionPath, options.signal);
+      } catch (error) {
+        if (options.signal?.aborted) throw error;
+        targetFailure = { error };
+      }
+      const output = await this.run(args, runOptions(options));
+      if (targetFailure) throw targetFailure.error;
+      return output;
     } finally {
       const stillExists = await sessionFileExists(sessionPath).catch(() => true);
       if (stillExists) activeSessions.set(sessionPath, "open");

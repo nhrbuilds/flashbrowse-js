@@ -15,6 +15,10 @@ const COMMANDS = new Set([
 /**
  * Flags that take a value. Their value must be skipped while scanning, or a
  * value such as "firefox" would be mistaken for the command word.
+ *
+ * This mirrors the value-taking options in the native `Cli` struct, so it has
+ * to move with it: `--tree-format`, and the tree-shaping flags the snapshot
+ * options added, take a value like the rest.
  */
 const VALUE_FLAGS = new Set([
   "--engine",
@@ -24,8 +28,11 @@ const VALUE_FLAGS = new Set([
   "--resource-policy",
   "--stealth-profile",
   "--log-format",
+  "--tree-format",
   "--bidi-url",
   "--wss-ca-file",
+  "--auto-outline-tokens",
+  "--section",
 ]);
 
 /**

@@ -10,12 +10,13 @@
     "check:native-pin": "node scripts/check-native-pin.mjs",
     "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
     "check:types": "node scripts/link-local-package.mjs && tsc -p tsconfig.consumer-esm.json && tsc -p tsconfig.consumer-cjs.json",
-    "check": "npm test && npm run check:types",
+    "check": "npm run check:native-pin && npm test && npm run check:types",
     "pack:all": "node scripts/pack-all.mjs",
     "publish:all": "bash scripts/publish-all.sh",
     "version:bump": "node scripts/bump-version.mjs",
     "test:integration": "node scripts/integration.mjs",
-    "soak": "node scripts/soak.mjs"
+    "soak": "node scripts/soak.mjs",
+    "check:cli-parity": "node --test test/cli-parity.test.mjs"
   },
   "devDependencies": {
     "@types/node": "20.17.6",

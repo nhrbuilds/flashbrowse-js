@@ -6,6 +6,75 @@ stable SemVer versions. The browser controller itself is documented in the
 [native flashbrowse changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md),
 and each entry here names the native release the wrapper ships.
 
+## [1.6.0]
+
+Ships native flashbrowse `v1.12.0`. The full native record, including the
+compressor, targeting and parity fixes, is in the
+[native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md);
+this entry is what changes for a TypeScript, CLI, or MCP user.
+
+### Added
+
+- **The typed API reaches every option the CLI prints.** `noSandbox`,
+  `allowFile` and `treeFormat` are constructor options, so `--no-sandbox`,
+  `--allow-file` and `--tree-format` are reachable from TypeScript.
+  `open` and `dump` take `geometry`, `maxDepth`, `target` and `out`; `dump`
+  takes `strict` and `minWords`; `bench` takes `geometry`; `setup` takes
+  `chrome`; and `BrowserAction` carries `tap`. A CommonJS consumer that sees
+  the wrong option still fails to compile, which is the point.
+- **Context-budget options.** `open`, `dump` and `act` take `outline`,
+  `autoOutlineTokens` and `section` (`--outline`, `--auto-outline-tokens N`,
+  `--section s2`), the opt-in native mode that answers a large page with a
+  structural outline and section handles instead of the whole tree.
+- **`BenchOptions`, `TreeRenderOptions` and `OutlineOptions` are exported** so a
+  caller can type an options object once and pass it to `open`, `dump` or `act`.
+
+### Changed
+
+- **Initialization waits 20 seconds, not 10.** The server answers `initialize`
+  only after it probes the attach endpoint, and that probe gives up on its own
+  15 second bound. The client used to give up first and replace the probe's
+  error, which names the endpoint, with a generic timeout.
+- **`npm run check` gates the native pin.** It now runs `check:native-pin`,
+  and CI compares the pin with the native repository's latest release once a
+  day, so a native release that ships with no wrapper turns a build red within
+  a day instead of being discovered four releases later.
+
+### Fixed
+
+- **CommonJS TypeScript consumers get the declarations the package promises.**
+  The published `dist/cjs` carried only the root `.d.ts` files, so a consumer
+  with TypeScript's default `skipLibCheck: false` failed with `TS7016` on the
+  nested modules. The whole declaration tree is copied now, and both consumer
+  gates compile with `skipLibCheck: false` so the packaging cannot regress
+  silently.
+- **`close()` works for an attached Firefox session.** The wrapper sent the
+  Chrome-only `Target.closeTarget` command to WebDriver BiDi endpoints, so the
+  call always failed and the record survived. It reads the recorded engine and
+  leaves a Firefox session to the native `close`.
+- **A session whose browser is gone no longer wedges its id.** `open()` refused
+  on the session file's existence alone, so a browser that was killed left an
+  id that could never be opened again through the API. It now takes the native
+  decision: refuse only while the recorded browser is still that process.
+- **A recycled pid no longer holds a session lock forever.** The lock records
+  the writer's process start time and compares it, and restamps its own file
+  while it is held, so a lock left behind by a process that no longer exists is
+  taken over instead of blocking the session id. The stale window is no longer a
+  limit on how long a slow `open` may hold its id.
+- **A session record from a newer release is not acted on.** The reader accepts
+  schema 4 and leaves a newer record to the release that wrote it instead of
+  closing whatever its fields happen to name.
+- **Cleaning up a failed `open` no longer skips the native `close`.** A tab that
+  could not be closed used to leave the record and, for a launched session, the
+  browser process behind.
+- **`npx flashbrowse --tree-format compact update` is answered with the npm
+  message.** `--tree-format` was missing from the list of value-taking flags,
+  so its value hid the `update` command and the native self-updater ran against
+  a binary npm owns.
+- **`prepare:native` accepts a release archive that adds a file.** The archive
+  verifier required exactly the three known entries, so publishing `SHA256SUMS`
+  or a `LICENSE` in the release would have broken native preparation.
+
 ## [1.5.0]
 
 Ships native flashbrowse `v1.11.0`, four releases ahead of the `v1.8.2` that

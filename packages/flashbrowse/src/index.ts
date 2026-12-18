@@ -1,8 +1,9 @@
 export { Flashbrowse } from "./controllers/flashbrowse-client.js";
 export { FlashbrowseError } from "./errors.js";
-export { FlashbrowseMcpClient, FlashbrowseMcpError } from "./services/mcp-client.js";
+export { FlashbrowseMcpClient, FlashbrowseMcpError, mcpClientDefaults } from "./services/mcp-client.js";
 export type {
   ActOptions,
+  BenchOptions,
   BrowserAction,
   BrowserEngine,
   CloseOptions,
@@ -21,11 +22,14 @@ export type {
   McpToolCallResult,
   McpToolDefinition,
   OpenOptions,
+  OutlineOptions,
   ResourcePolicy,
   RunOptions,
   SetupOptions,
   SpawnOptions,
   StatsOptions,
   StealthProfile,
+  TreeFormat,
+  TreeRenderOptions,
   UpdateOptions,
 } from "./types/index.js";

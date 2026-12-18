@@ -17,6 +17,19 @@ test("finds a self update behind every value flag", () => {
   assert.equal(isPackageUpdate(["--chrome-variant", "full", "update"]), true);
   assert.equal(isPackageUpdate(["--wss-ca-file", "/tmp/ca.pem", "update"]), true);
   assert.equal(isPackageUpdate(["--engine", "firefox", "--verbose", "update"]), true);
+  assert.equal(isPackageUpdate(["--tree-format", "compact", "update"]), true);
+  assert.equal(isPackageUpdate(["--auto-outline-tokens", "4000", "update"]), true);
+  assert.equal(isPackageUpdate(["--section", "s2", "update"]), true);
+  assert.equal(isPackageUpdate(["--no-sandbox=false", "update"]), true);
+  assert.equal(isPackageUpdate(["--tree-format", "compact", "--section", "s1", "update"]), true);
+});
+
+test("every value flag the native CLI declares is skipped while scanning", () => {
+  // The set mirrors the native global options; a flag missing here hides the
+  // command word behind its value and lets the native updater run.
+  for (const flag of ["--engine", "--chrome-path", "--firefox-path", "--chrome-variant", "--resource-policy", "--stealth-profile", "--log-format", "--tree-format", "--auto-outline-tokens", "--section"]) {
+    assert.equal(isPackageUpdate([flag, "value", "update"]), true, `${flag} must be treated as taking a value`);
+  }
 });
 
 test("leaves every other command alone", () => {
@@ -30,6 +43,13 @@ test("leaves every other command alone", () => {
 
 test("the CLI blocks a self update that hides behind an engine flag", () => {
   const result = spawnSync(process.execPath, [cliPath, "--engine", "firefox", "update"], { encoding: "utf8" });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /npm update @nhrbuilds\/flashbrowse/u);
+});
+
+test("the CLI blocks a self update that hides behind a tree format", () => {
+  const result = spawnSync(process.execPath, [cliPath, "--tree-format", "compact", "update"], { encoding: "utf8" });
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /npm update @nhrbuilds\/flashbrowse/u);

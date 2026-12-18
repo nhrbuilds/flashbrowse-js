@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { access } from "node:fs/promises";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -36,4 +37,22 @@ test("CLI shim forwards stdout and exit status", { skip: process.platform === "w
   assert.equal(direct.status, 0);
   assert.equal(direct.stdout, "direct-cli-marker\n");
   assert.equal(direct.stderr, "");
+});
+
+test("publishes the declaration tree the CommonJS entry point re-exports", async () => {
+  // `dist/cjs/index.d.ts` re-exports from nested modules, so the whole tree has
+  // to be published. A root-only copy makes every CommonJS TypeScript consumer
+  // fail with TS7016 under the compiler default `skipLibCheck: false`.
+  for (const relative of [
+    "dist/cjs/index.d.ts",
+    "dist/cjs/controllers/flashbrowse-client.d.ts",
+    "dist/cjs/services/mcp-client.d.ts",
+    "dist/cjs/services/session-state.d.ts",
+    "dist/cjs/types/index.d.ts",
+    "dist/cjs/utils/cli-args.d.ts",
+    "dist/types/index.d.ts",
+    "dist/esm/index.js",
+  ]) {
+    await access(new URL(`../packages/flashbrowse/${relative}`, import.meta.url));
+  }
 });

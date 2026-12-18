@@ -35,6 +35,86 @@ test("passes the engine, Firefox path and BiDi endpoint to the native CLI", { sk
   );
 });
 
+test("passes the v1.11.0 global options to the native CLI", { skip: !isPosix }, async () => {
+  const client = new Flashbrowse({
+    binaryPath: "/bin/echo",
+    noSandbox: false,
+    allowFile: true,
+    treeFormat: "compact",
+  });
+
+  assert.equal(
+    await client.open("https://example.com"),
+    "--no-sandbox=false --allow-file=true --tree-format compact open https://example.com\n",
+  );
+  assert.equal(
+    await new Flashbrowse({ binaryPath: "/bin/echo", noSandbox: true }).doctor(),
+    "--no-sandbox=true doctor\n",
+  );
+});
+
+test("passes the tree-shaping options OpenOptions now declares", { skip: !isPosix }, async () => {
+  const client = new Flashbrowse({ binaryPath: "/bin/echo" });
+
+  assert.equal(
+    await client.open("https://example.com", {
+      geometry: true,
+      maxDepth: 4,
+      target: 12,
+      out: "/tmp/tree.txt",
+      autoOutlineTokens: 4000,
+      section: "s2",
+      outline: true,
+    }),
+    "open https://example.com --geometry --max-depth 4 --target 12 --out /tmp/tree.txt --auto-outline-tokens 4000 --section s2 --outline\n",
+  );
+});
+
+test("passes every dump option the native CLI declares", { skip: !isPosix }, async () => {
+  const client = new Flashbrowse({ binaryPath: "/bin/echo" });
+
+  assert.equal(
+    await client.dump("https://example.com", {
+      format: "axtree",
+      noPrune: true,
+      strict: true,
+      minWords: 10,
+      geometry: true,
+      maxDepth: 3,
+      target: 7,
+      out: "tree.txt",
+      outline: true,
+      autoOutlineTokens: 500,
+      section: "s1",
+    }),
+    "dump https://example.com --format axtree --min-words 10 --no-prune --strict --geometry --max-depth 3 --target 7 --out tree.txt --auto-outline-tokens 500 --section s1 --outline\n",
+  );
+  assert.equal(await client.dump("https://example.com"), "dump https://example.com\n");
+});
+
+test("passes bench geometry and the setup Chrome variant", { skip: !isPosix }, async () => {
+  const client = new Flashbrowse({ binaryPath: "/bin/echo" });
+
+  assert.equal(await client.bench(["https://a.example", "https://b.example"], { geometry: true }), "bench https://a.example https://b.example --geometry\n");
+  assert.equal(await client.bench(), "bench\n");
+  assert.equal(await client.setup({ force: true, chrome: "full" }), "setup --chrome full --force\n");
+  assert.equal(await client.setup(), "setup\n");
+});
+
+test("passes the tap action the native CLI accepts", { skip: !isPosix }, async () => {
+  const client = new Flashbrowse({ binaryPath: "/bin/echo" });
+  assert.equal(await client.act(5, { sessionId: "s1", action: "tap" }), "act 5 --session-id s1 --action tap\n");
+});
+
+test("passes the outline options act takes for its refreshed tree", { skip: !isPosix }, async () => {
+  const client = new Flashbrowse({ binaryPath: "/bin/echo" });
+  assert.equal(
+    await client.act(5, { sessionId: "s1", outline: true, autoOutlineTokens: 800, section: "s3" }),
+    "act 5 --session-id s1 --auto-outline-tokens 800 --section s3 --outline\n",
+  );
+  assert.equal(await client.act(5, { sessionId: "s1", action: "click" }), "act 5 --session-id s1 --action click\n");
+});
+
 test("passes the BiDi endpoint to the MCP server", { skip: !isPosix }, async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "flashbrowse-mcp-args-"));
   const executable = path.join(directory, "flashbrowse");

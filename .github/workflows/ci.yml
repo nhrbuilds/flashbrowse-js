@@ -5,11 +5,37 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # The native release channel moves without a push here, so the pin is
+    # compared against it once a day as well.
+    - cron: "0 7 * * *"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A pull request supersedes its own earlier run. A push to main carries
+  # release-grade integration evidence, so it queues instead of cancelling it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  native-pin:
+    # A network call to a moving target: it runs where the answer changes the
+    # release, not on every pull request.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:native-pin -- --latest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
   check:
     runs-on: ubuntu-24.04
     strategy:
@@ -27,6 +53,8 @@ jobs:
       - run: npm pack --dry-run ./packages/flashbrowse
 
   pack-native-artifacts:
+    # Only feeds native-integration, which does not run on the nightly pin check.
+    if: github.event_name != 'schedule'
     needs: check
     runs-on: ubuntu-24.04
     steps:
@@ -48,6 +76,13 @@ jobs:
           retention-days: 7
 
   native-integration:
+    # Five runners, each with a five minute soak: release-grade evidence, not a
+    # gate an ordinary pull request pays for. Label a pull request `native` when
+    # it needs it.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || github.event_name == 'push'
+      || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'native'))
     needs: pack-native-artifacts
     timeout-minutes: 35
     strategy:
@@ -82,6 +117,14 @@ jobs:
           FLASHBROWSE_TARBALL_DIR: ${{ runner.temp }}/npm-package-tarballs
           FLASHBROWSE_TEST_ROOT: ${{ runner.temp }}/flashbrowse-npm-install
       - run: npm run test:integration
+        env:
+          FLASHBROWSE_TEST_ROOT: ${{ runner.temp }}/flashbrowse-npm-install
+      - name: Check the typed API reaches every native option
+        shell: bash
+        run: |
+          executable=flashbrowse
+          case "$FLASHBROWSE_TEST_PLATFORM_PACKAGE" in *win32*) executable=flashbrowse.exe ;; esac
+          FLASHBROWSE_CLI_PARITY_BIN="$FLASHBROWSE_TEST_ROOT/node_modules/$FLASHBROWSE_TEST_PLATFORM_PACKAGE/bin/$executable" npm run check:cli-parity
         env:
           FLASHBROWSE_TEST_ROOT: ${{ runner.temp }}/flashbrowse-npm-install
       - run: npm run soak -- --minutes 5

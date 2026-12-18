@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { Flashbrowse, FlashbrowseMcpClient, FlashbrowseMcpError } from "../packages/flashbrowse/dist/esm/index.js";
+import { mcpClientDefaults } from "../packages/flashbrowse/dist/esm/services/mcp-client.js";
 
 const skipOnWindows = process.platform === "win32";
 
@@ -271,4 +272,13 @@ wait
     }
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test("waits longer for initialize than the server's own startup probe", () => {
+  // The server probes an attach endpoint before it answers `initialize`, and
+  // that probe gives up on its own 15 second bound. A shorter client timeout
+  // replaces the endpoint-named error with a generic timeout.
+  assert.ok(mcpClientDefaults.initializeTimeoutMs > 15_000);
+  assert.equal(mcpClientDefaults.initializeTimeoutMs, 20_000);
+  assert.ok(mcpClientDefaults.requestTimeoutMs - 120_000 > 0, "tool calls keep a head start over the server's 120 second budget");
 });

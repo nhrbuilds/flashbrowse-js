@@ -16,12 +16,26 @@ import type {
 
 const protocolVersion = "2025-06-18";
 const defaultRequestTimeoutMs = 125_000;
-const defaultInitializeTimeoutMs = 10_000;
+/**
+ * The server answers `initialize` only after its attach-endpoint probe, which
+ * fails on its own 15 second bound. Waiting longer than that lets the server's
+ * error, which names the endpoint, win the race against a client timeout.
+ */
+const defaultInitializeTimeoutMs = 20_000;
 const defaultShutdownTimeoutMs = 5_000;
 const defaultMaxLineBytes = 1024 * 1024;
 const defaultMaxResponseLineBytes = 64 * 1024 * 1024;
 const maxStderrExcerptLength = 4_000;
 const maxTimerDelayMs = 2_147_483_647;
+
+/** The defaults {@link FlashbrowseMcpClient} applies to an option it is not given. */
+export const mcpClientDefaults = Object.freeze({
+  requestTimeoutMs: defaultRequestTimeoutMs,
+  initializeTimeoutMs: defaultInitializeTimeoutMs,
+  shutdownTimeoutMs: defaultShutdownTimeoutMs,
+  maxLineBytes: defaultMaxLineBytes,
+  maxResponseLineBytes: defaultMaxResponseLineBytes,
+});
 
 interface McpClientEvents {
   notification: [notification: McpNotification];

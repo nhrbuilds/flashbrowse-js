@@ -148,7 +148,9 @@ try {
 }
 ```
 
-The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.5.0` bundles flashbrowse `v1.11.0`, which keeps the same `Title:`, `URL:` and `Role: "name"` lines and the same action IDs. A sentence an ancestor line already carries is now written once, so the 34-page fixture corpus costs 10,820 cl100k_base tokens instead of 11,163. `--tree-format compact` is an opt-in role-coded grammar for 13.7 percent fewer tokens again, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line. The MCP server adds `browser_snapshot`, takes `target` and `filename` on the tree tools, declares `http_auth` on `browser_open`, and refuses an argument its schema does not declare or a value of the wrong type by naming the key, where it used to accept either in silence. `http_auth` answers each challenge once, so refused credentials fail with an error that names them instead of Chrome's `net::ERR_TOO_MANY_RETRIES`, and the credentials apply only to the origin the call named. Every fixture page has a recorded tree per engine and grammar, so a dropped or reworded line fails the native build. This example opens a page, exports it to PDF, and closes the MCP process:
+`callTool` resolves for a tool failure too: the server reports one as a successful response carrying `isError: true`, which is what MCP specifies. Check `result.isError` before reading `result.content`.
+
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.6.0` bundles flashbrowse `v1.12.0`. `--tree-format compact` is an opt-in role-coded grammar, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line; `open` and `dump` take all of them as `treeFormat`, `target` and `out`. `--outline`, `--auto-outline-tokens` and `--section` are the opt-in context-budget mode, which answers a large page with a structural outline of section handles and exact subtree sizes instead of the whole tree. See the [wrapper changelog](CHANGELOG.md) for the 1.6.0 fixes and the [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md) for the controller itself. This example opens a page, exports it to PDF, and closes the MCP process:
 
 ```ts
 import { Flashbrowse } from "@nhrbuilds/flashbrowse";
@@ -213,7 +215,7 @@ Common commands:
 | `flashbrowse doctor` | Check browser and runtime setup |
 | `flashbrowse stats --json` | Print operation metrics as JSON |
 
-The CLI accepts global options such as `--chrome-path`, `--resource-policy`, `--stealth-profile`, `--verbose`, and `--log-format`. Run `flashbrowse <command> --help` for command options. The full command guide is in the [Rust usage documentation](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
+The CLI accepts global options such as `--chrome-path`, `--resource-policy`, `--stealth-profile`, `--tree-format`, `--no-sandbox`, `--allow-file`, `--verbose`, and `--log-format`. Run `flashbrowse <command> --help` for command options. The full command guide is in the [Rust usage documentation](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
 
 ### MCP client configuration
 
@@ -240,8 +242,8 @@ See the Rust project's [MCP setup guide](https://github.com/nhrbuilds/flashbrows
 
 ## Performance
 
-These numbers come from the native `v1.11.0` binary this package bundles, on a
-Linux machine with one browser session at a time. The
+These numbers were recorded on the native `v1.11.0` binary, on a Linux machine
+with one browser session at a time; `1.6.0` bundles `v1.12.0`. The
 [benchmark report](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/benchmarks.md)
 carries the same runs with their methods and conditions.
 
@@ -269,7 +271,11 @@ The wrapper selects an executable in this order:
 3. The optional executable package for the current platform.
 4. A standalone `flashbrowse` executable on `PATH`.
 
-Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations, or set `engine` and `firefoxPath` to drive Firefox instead. Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
+Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations, or set `engine` and `firefoxPath` to drive Firefox instead. Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `noSandbox`, `allowFile`, `treeFormat`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
+
+`open` and `dump` also take the options that shape the tree they render: `geometry`, `maxDepth`, `target`, `out`, `outline`, `autoOutlineTokens`, and `section`. `act` takes the three outline options, because it returns a refreshed tree too. `dump` adds `strict` and `minWords`, `bench` takes `geometry`, and `setup` takes `chrome`. Every one of them maps to the CLI flag of the same name, so `open(url, { outline: true })` runs `flashbrowse open <url> --outline`.
+
+A persistent session id is refused only while the browser that recorded it is still that browser. A record whose browser is gone, such as one left behind by a killed process, is discarded the way the native `open` discards it, so the id is usable again without deleting files from the cache directory.
 
 Update npm-managed binaries through npm:
 
@@ -299,12 +305,16 @@ npm run test:integration
 npm run soak -- --minutes 5
 ```
 
-`prepare:native` reads the release tag, archive sizes, and SHA-256 digests from [`scripts/native-release.json`](scripts/native-release.json). It verifies the GitHub release metadata and each archive before staging binaries. Native preparation is explicit and does not run as an install hook.
+`prepare:native` reads the release tag, archive sizes, and SHA-256 digests from [`scripts/native-release.json`](scripts/native-release.json). It verifies the GitHub release metadata and each archive before staging binaries. Native preparation is explicit and does not run as an install hook. An archive may carry extra files beside the executable, such as a published `SHA256SUMS` or a `LICENSE`; a missing required file is still refused by name.
+
+`npm run check` runs the unit tests, the ESM and CommonJS consumer type gates with `skipLibCheck: false`, and `check:native-pin`, which refuses a wrapper version pinned to another release. CI also compares the pin with the latest native release once a day and fails when a native release ships with no wrapper.
+
+`npm run check:cli-parity` with `FLASHBROWSE_CLI_PARITY_BIN=/path/to/flashbrowse` reads that executable's own `--help` and fails when an option it declares is not reachable from the typed API, or when the wrapper sends an option it does not declare. Every `native-integration` CI leg runs it against the binary it just installed.
 
 To pin a newer native release, write the pin from the published GitHub release:
 
 ```sh
-npm run pin:native -- v1.11.0 --wrapper-version 1.5.0
+npm run pin:native -- v1.12.0 --wrapper-version 1.6.0
 ```
 
 The command reads the release metadata, checks every archive against the digest the release publishes, extracts the executable and records its digest too. The pin names the wrapper version it belongs to, and `npm run publish:all` refuses to publish a wrapper version against the native release of another one. Re-pin before every release that ships a newer native binary.
@@ -326,7 +336,7 @@ bun run version:bump --minor
 bun run version:bump --major
 ```
 
-The command reads the current version from the wrapper package, applies the requested SemVer bump to the wrapper and all five platform packages, updates the wrapper's optional platform dependency pins, commits the release files, and creates a matching `vX.Y.Z` tag. npm users can run the equivalent command as `npm run version:bump -- patch`. It accepts changes to `scripts/native-release.json` so a new verified Rust release pin can be included in the same release commit. Commit or discard other changes first. Use `bun run version:bump --patch --dry-run` to preview the next version without changing files. The command does not push the commit or tag, update the pinned Rust release, or publish to npm. Update `scripts/native-release.json` first when publishing a newer native release, then run the version command, checks, and publish command.
+The command reads the current version from the wrapper package, applies the requested SemVer bump to the wrapper and all five platform packages, updates the wrapper's optional platform dependency pins, commits the release files, and creates a matching `vX.Y.Z` tag. npm users can run the equivalent command as `npm run version:bump -- patch`. It accepts changes to `scripts/native-release.json` so a new verified Rust release pin can be included in the same release commit. Commit or discard other changes first. Use `bun run version:bump --patch --dry-run` to preview the next version without changing files, or add `--no-commit` to write the version edits and leave them in the working tree for review. The command does not push the commit or tag, update the pinned Rust release, or publish to npm. Update `scripts/native-release.json` first when publishing a newer native release, then run the version command, checks, and publish command.
 
 The source is organized into controllers, services, types, and utilities under [`packages/flashbrowse/src`](packages/flashbrowse/src). The platform packages and release scripts live alongside the wrapper package.
 
