@@ -21,7 +21,7 @@ export function checkNativePin(pin, wrapperVersion) {
   const tag = typeof pin?.tag === "string" ? pin.tag : "the pinned release";
   if (typeof pin?.wrapperVersion !== "string" || pin.wrapperVersion.length === 0) {
     throw new Error(
-      `The pinned native release ${tag} records no wrapper version, so it cannot be checked against ${wrapperVersion}. Re-pin it: npm run pin:native -- ${tag.replace(/^v/u, "")} --wrapper-version ${wrapperVersion}`,
+      `The pinned native release ${tag} records no wrapper version, so it cannot be checked against ${wrapperVersion}. Re-pin it: ${pinCommand(tag, wrapperVersion)}`,
     );
   }
   if (pin.wrapperVersion !== wrapperVersion) {
@@ -47,8 +47,16 @@ function compareVersions(left, right) {
   return 0;
 }
 
-function pinCommand(tag) {
-  return `npm run pin:native -- ${String(tag).replace(/^v/u, "")} --wrapper-version <wrapper version>`;
+/**
+ * Builds the command that re-pins, in the form `pin:native` accepts.
+ *
+ * The pin script takes the release tag as published, `vX.Y.Z`, so the advice
+ * this check prints has to carry the `v`. A tag it cannot read is left as a
+ * placeholder rather than turned into an argument that would be refused.
+ */
+function pinCommand(tag, wrapperVersion = "<wrapper version>") {
+  const argument = parseNativeTag(tag) === null ? "<native tag>" : tag;
+  return `npm run pin:native -- ${argument} --wrapper-version ${wrapperVersion}`;
 }
 
 /**

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { checkNativePin, checkNativeReleaseDrift, newestNativeReleaseTag } from "../scripts/check-native-pin.mjs";
+import { parseArguments } from "../scripts/pin-native-release.mjs";
 
 test("accepts a pin that belongs to the wrapper release", () => {
   assert.equal(checkNativePin({ tag: "v1.8.0", wrapperVersion: "1.4.0" }, "1.4.0"), true);
@@ -89,4 +90,25 @@ test("refuses a pin naming a release the channel has not published", () => {
     () => checkNativeReleaseDrift({ tag: "v1.13.0", wrapperVersion: "1.7.0" }, "v1.12.1"),
     /newer than every published nhrbuilds\/flashbrowse release/u,
   );
+});
+
+test("the repin command it prints is one pin:native accepts", () => {
+  const refusals = [
+    () => checkNativeReleaseDrift({ tag: "v1.12.1", wrapperVersion: "1.6.1" }, "v1.12.2"),
+    () => checkNativeReleaseDrift({ tag: "v1.13.0", wrapperVersion: "1.7.0" }, "v1.12.1"),
+    () => checkNativePin({ tag: "v1.12.2" }, "1.6.2"),
+  ];
+  for (const refuse of refusals) {
+    let message = "";
+    try {
+      refuse();
+    } catch (error) {
+      message = error.message;
+    }
+    assert.notEqual(message, "", "the check refused");
+    const tag = /pin:native -- (v\d+\.\d+\.\d+) --wrapper-version/u.exec(message)?.[1];
+    assert.ok(tag, `the refusal names a release tag: ${message}`);
+    // parseArguments is pin:native's own parser: a command it refuses is not advice.
+    assert.equal(parseArguments([tag, "--wrapper-version", "1.6.2"]).tag, tag);
+  }
 });
