@@ -6,6 +6,24 @@ stable SemVer versions. The browser controller itself is documented in the
 [native flashbrowse changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md),
 and each entry here names the native release the wrapper ships.
 
+## [1.6.2]
+
+Ships native flashbrowse `v1.12.2`, a patch release for the marked capture's
+omission count. No wrapper API changes.
+
+### Fixed (native)
+
+- **A marked capture counts every action ID it does not mark.** The omission
+  count was the number of IDs past the 500-box cap, so an element with no
+  measurable box and an element outside the captured region were in neither the
+  mark list nor the omitted count: a 600-button page whose capture showed 417 of
+  them reported 100 omitted instead of 183, and the picture looked complete. The
+  count now comes from the picture, so the marks and the omitted count add up to
+  the size of the action map the capture was taken from, on both engines.
+
+The [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md)
+has the full record.
+
 ## [1.6.1]
 
 Ships native flashbrowse `v1.12.1`, a patch release for Firefox startup and
