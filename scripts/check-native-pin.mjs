@@ -32,22 +32,83 @@ export function checkNativePin(pin, wrapperVersion) {
   return true;
 }
 
+const nativeTagPattern = /^v(\d+)\.(\d+)\.(\d+)$/u;
+
+/** Parses a `vX.Y.Z` release tag into its three numbers, or null for any other shape. */
+export function parseNativeTag(tag) {
+  const match = nativeTagPattern.exec(typeof tag === "string" ? tag : "");
+  return match === null ? null : [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function compareVersions(left, right) {
+  for (let index = 0; index < 3; index += 1) {
+    if (left[index] !== right[index]) return left[index] < right[index] ? -1 : 1;
+  }
+  return 0;
+}
+
+function pinCommand(tag) {
+  return `npm run pin:native -- ${String(tag).replace(/^v/u, "")} --wrapper-version <wrapper version>`;
+}
+
 /**
- * Checks the pin against the native repository's latest published release.
+ * Finds the newest published release in the native release channel.
+ *
+ * The channel's own "latest release" is a flag someone can move, and a release
+ * published without moving it is invisible to a check that asks for it. Reading
+ * the list and keeping the highest version cannot miss a published release, and
+ * a hotfix published for an older line does not read as newer than the line
+ * above it. Drafts and pre-releases are not released, so neither counts.
+ */
+export function newestNativeReleaseTag(releases) {
+  if (!Array.isArray(releases)) {
+    throw new Error(`The ${releaseRepository} release channel did not answer with a list of releases.`);
+  }
+  let newestTag = null;
+  let newestVersion = null;
+  for (const release of releases) {
+    if (!release || release.draft === true || release.prerelease === true) continue;
+    const version = parseNativeTag(release.tag_name);
+    if (version === null) continue;
+    if (newestVersion === null || compareVersions(version, newestVersion) > 0) {
+      newestTag = release.tag_name;
+      newestVersion = version;
+    }
+  }
+  if (newestTag === null) {
+    throw new Error(`The ${releaseRepository} release channel publishes no release tagged vX.Y.Z.`);
+  }
+  return newestTag;
+}
+
+/**
+ * Checks the pin against the newest release the native repository publishes.
  *
  * A native release can ship with no wrapper at all, which is how the wrapper
  * once stayed four releases behind without any build failing. Nothing local can
  * see that, so this compares the pin with the release channel itself and names
  * both tags when they differ.
  */
-export function checkNativeReleaseDrift(pin, latestTag) {
+export function checkNativeReleaseDrift(pin, newestTag) {
   const pinnedTag = typeof pin?.tag === "string" ? pin.tag : "";
   if (pinnedTag.length === 0) {
-    throw new Error(`The native release pin records no tag, so it cannot be checked against the latest release ${latestTag}.`);
+    throw new Error(`The native release pin records no tag, so it cannot be checked against the newest release ${newestTag}.`);
   }
-  if (latestTag !== pinnedTag) {
+  const pinnedVersion = parseNativeTag(pinnedTag);
+  const newestVersion = parseNativeTag(newestTag);
+  if (pinnedVersion !== null && newestVersion !== null && compareVersions(pinnedVersion, newestVersion) < 0) {
     throw new Error(
-      `The pinned native release ${pinnedTag} is not the latest one (${latestTag}). Pin the newer release: npm run pin:native -- ${String(latestTag).replace(/^v/u, "")} --wrapper-version <wrapper version>`,
+      `The pinned native release ${pinnedTag} is not the latest one (${newestTag}). Pin the newer release: ${pinCommand(newestTag)}`,
+    );
+  }
+  if (pinnedVersion !== null && newestVersion !== null && compareVersions(pinnedVersion, newestVersion) > 0) {
+    throw new Error(
+      `The pin names ${pinnedTag}, newer than every published ${releaseRepository} release (newest: ${newestTag}). Publish that release, then pin it: ${pinCommand(pinnedTag)}`,
+    );
+  }
+  if (pinnedTag !== newestTag) {
+    throw new Error(
+      `The pinned native release ${pinnedTag} is not the latest one (${newestTag}). Pin the newer release: ${pinCommand(newestTag)}`,
     );
   }
   return true;
@@ -62,23 +123,19 @@ async function readWrapperVersion() {
   return version;
 }
 
-async function fetchLatestNativeTag() {
+async function fetchNewestNativeTag() {
   const headers = { accept: "application/vnd.github+json", "user-agent": "flashbrowse-js-native-pin-check" };
   if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const response = await fetch(`https://api.github.com/repos/${releaseRepository}/releases/latest`, {
+  const response = await fetch(`https://api.github.com/repos/${releaseRepository}/releases?per_page=100`, {
     headers,
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) {
     const remaining = response.headers.get("x-ratelimit-remaining");
     const rateLimit = remaining === null ? "" : ` (GitHub API requests remaining: ${remaining})`;
-    throw new Error(`Could not read the latest ${releaseRepository} release: HTTP ${response.status}${rateLimit}.`);
+    throw new Error(`Could not read the ${releaseRepository} release channel: HTTP ${response.status}${rateLimit}.`);
   }
-  const release = await response.json();
-  if (typeof release?.tag_name !== "string" || release.tag_name.length === 0) {
-    throw new Error(`The latest ${releaseRepository} release reports no tag.`);
-  }
-  return release.tag_name;
+  return newestNativeReleaseTag(await response.json());
 }
 
 async function main() {
@@ -93,11 +150,12 @@ async function main() {
 
   const pin = JSON.parse(await readFile(nativeReleasePath, "utf8"));
   checkNativePin(pin, wrapperVersion);
-  if (latest) checkNativeReleaseDrift(pin, await fetchLatestNativeTag());
+  const newestTag = latest ? await fetchNewestNativeTag() : null;
+  if (newestTag !== null) checkNativeReleaseDrift(pin, newestTag);
   process.stdout.write(
-    latest
-      ? `The pinned native release ${pin.tag} is the latest ${releaseRepository} release and the one wrapper ${wrapperVersion} ships.\n`
-      : `The pinned native release ${pin.tag} is the one wrapper ${wrapperVersion} ships.\n`,
+    newestTag === null
+      ? `The pinned native release ${pin.tag} is the one wrapper ${wrapperVersion} ships.\n`
+      : `The pinned native release ${pin.tag} is the newest published ${releaseRepository} release and the one wrapper ${wrapperVersion} ships.\n`,
   );
 }
 

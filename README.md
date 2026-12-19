@@ -307,7 +307,7 @@ npm run soak -- --minutes 5
 
 `prepare:native` reads the release tag, archive sizes, and SHA-256 digests from [`scripts/native-release.json`](scripts/native-release.json). It verifies the GitHub release metadata and each archive before staging binaries. Native preparation is explicit and does not run as an install hook. An archive may carry extra files beside the executable, such as a published `SHA256SUMS` or a `LICENSE`; a missing required file is still refused by name.
 
-`npm run check` runs the unit tests, the ESM and CommonJS consumer type gates with `skipLibCheck: false`, and `check:native-pin`, which refuses a wrapper version pinned to another release. CI also compares the pin with the latest native release once a day and fails when a native release ships with no wrapper.
+`npm run check` runs the unit tests, the ESM and CommonJS consumer type gates with `skipLibCheck: false`, and `check:native-pin`, which refuses a wrapper version pinned to another release. `npm run check:native-pin -- --latest` also compares the pin with the newest published native release, and CI runs that comparison on every push to `main` and once a day, so a native release that ships with no matching wrapper fails the build instead of waiting to be noticed.
 
 `npm run check:cli-parity` with `FLASHBROWSE_CLI_PARITY_BIN=/path/to/flashbrowse` reads that executable's own `--help` and fails when an option it declares is not reachable from the typed API, or when the wrapper sends an option it does not declare. Every `native-integration` CI leg runs it against the binary it just installed.
 
@@ -337,6 +337,18 @@ bun run version:bump --major
 ```
 
 The command reads the current version from the wrapper package, applies the requested SemVer bump to the wrapper and all five platform packages, updates the wrapper's optional platform dependency pins, commits the release files, and creates a matching `vX.Y.Z` tag. npm users can run the equivalent command as `npm run version:bump -- patch`. It accepts changes to `scripts/native-release.json` so a new verified Rust release pin can be included in the same release commit. Commit or discard other changes first. Use `bun run version:bump --patch --dry-run` to preview the next version without changing files, or add `--no-commit` to write the version edits and leave them in the working tree for review. The command does not push the commit or tag, update the pinned Rust release, or publish to npm. Update `scripts/native-release.json` first when publishing a newer native release, then run the version command, checks, and publish command.
+
+### Release order
+
+The pin is a decision a human makes, so the order below is what keeps the wrapper version, the pin, and the Git tag in step. Run the steps from the repository root.
+
+1. Wait for the native release and its GitHub assets to be published, then write the pin: `npm run pin:native -- v1.12.1 --wrapper-version 1.6.1`. The pin records the wrapper version it belongs to, and it reads the published release metadata and archives.
+2. Bump the version and create the release commit and annotated tag: `bun run version:bump --patch`. It accepts the pin change as a release file, so the pin and the version bump land in one commit.
+3. Check before pushing: `npm run check` and `npm run check:native-pin -- --latest`.
+4. Push the commit and the tag: `git push origin main` then `git push origin vX.Y.Z`. `version:bump` pushes nothing, and the tag is what identifies the release commit later, so push both in the same pass.
+5. Publish to npm: `npm run publish:all`.
+
+Every wrapper release is therefore one commit tagged `vX.Y.Z` whose `scripts/native-release.json` names the native tag it ships. CI repeats step 3 on every push to `main` and once a day, so a pin left behind by a newer native release fails the build.
 
 The source is organized into controllers, services, types, and utilities under [`packages/flashbrowse/src`](packages/flashbrowse/src). The platform packages and release scripts live alongside the wrapper package.
 

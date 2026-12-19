@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkNativePin, checkNativeReleaseDrift } from "../scripts/check-native-pin.mjs";
+import { checkNativePin, checkNativeReleaseDrift, newestNativeReleaseTag } from "../scripts/check-native-pin.mjs";
 
 test("accepts a pin that belongs to the wrapper release", () => {
   assert.equal(checkNativePin({ tag: "v1.8.0", wrapperVersion: "1.4.0" }, "1.4.0"), true);
@@ -35,5 +35,58 @@ test("refuses a pin that records no tag to compare", () => {
   assert.throws(
     () => checkNativeReleaseDrift({ wrapperVersion: "1.4.1" }, "v1.11.0"),
     /records no tag/u,
+  );
+});
+
+test("finds the newest published release whatever order the channel lists", () => {
+  assert.equal(
+    newestNativeReleaseTag([
+      { tag_name: "v1.9.1" },
+      { tag_name: "v1.12.1" },
+      { tag_name: "v1.11.0" },
+      { tag_name: "v1.12.0" },
+      { tag_name: "v1.10.0" },
+    ]),
+    "v1.12.1",
+  );
+});
+
+test("ignores drafts and pre-releases, which are not released", () => {
+  assert.equal(
+    newestNativeReleaseTag([
+      { tag_name: "v1.12.3", draft: true },
+      { tag_name: "v1.12.2", prerelease: true },
+      { tag_name: "v1.12.1" },
+    ]),
+    "v1.12.1",
+  );
+});
+
+test("does not read a hotfix for an older line as the newest release", () => {
+  assert.equal(newestNativeReleaseTag([{ tag_name: "v1.11.1" }, { tag_name: "v1.12.1" }]), "v1.12.1");
+});
+
+test("ignores a tag that is not vX.Y.Z when a version tag is published", () => {
+  assert.equal(newestNativeReleaseTag([{ tag_name: "nightly" }, { tag_name: "v1.12.1" }]), "v1.12.1");
+});
+
+test("refuses a channel that publishes no vX.Y.Z release", () => {
+  assert.throws(() => newestNativeReleaseTag([{ tag_name: "nightly" }]), /publishes no release tagged/u);
+  assert.throws(() => newestNativeReleaseTag([{ tag_name: "v1.12.1", draft: true }]), /publishes no release tagged/u);
+  assert.throws(() => newestNativeReleaseTag(null), /did not answer with a list/u);
+});
+
+test("refuses a pin that a release published after it left behind", () => {
+  const channel = [{ tag_name: "v1.12.2" }, { tag_name: "v1.12.1" }];
+  assert.throws(
+    () => checkNativeReleaseDrift({ tag: "v1.12.1", wrapperVersion: "1.6.1" }, newestNativeReleaseTag(channel)),
+    /pinned native release v1\.12\.1 is not the latest one \(v1\.12\.2\)/u,
+  );
+});
+
+test("refuses a pin naming a release the channel has not published", () => {
+  assert.throws(
+    () => checkNativeReleaseDrift({ tag: "v1.13.0", wrapperVersion: "1.7.0" }, "v1.12.1"),
+    /newer than every published nhrbuilds\/flashbrowse release/u,
   );
 });
