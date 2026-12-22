@@ -136,6 +136,7 @@ export class Flashbrowse {
       ["--value", options.value],
       ["--auto-outline-tokens", options.autoOutlineTokens === undefined ? undefined : String(options.autoOutlineTokens)],
       ["--section", options.section],
+      ["--page", options.page === undefined ? undefined : String(options.page)],
     ]));
     if (options.outline) args.push("--outline");
     return this.run(args, runOptions(options));

@@ -77,10 +77,20 @@ export interface SpawnOptions extends RunOptions {
 export interface OutlineOptions {
   /** Render a structural outline with section handles instead of the full tree. */
   outline?: boolean;
-  /** Render the outline automatically when the full tree would exceed this token estimate. */
+  /**
+   * Return the largest payload of the tree that fits this token estimate and
+   * name the rung it stopped on. A page a budget forced ends with a `page=`
+   * cursor, which the `page` option continues.
+   */
   autoOutlineTokens?: number;
   /** Render only this section handle, such as `s2`, from an outline. */
   section?: string;
+  /**
+   * Start at this line of the untruncated tree. It is the `page=` cursor a
+   * paged output reports, and it cannot be combined with `outline`, which has
+   * no pages.
+   */
+  page?: number;
 }
 
 /** Options that shape the tree `open` and `dump` render, matching the native flags. */
@@ -212,6 +222,40 @@ export interface McpToolCallResult {
   structuredContent?: unknown;
   isError?: boolean;
   [key: string]: unknown;
+}
+
+/** The rung a token budget forced a tree onto, as `truncated_by` reports it. */
+export type TreeSnapshotRung = "compact" | "lean" | "paged" | "outline";
+
+/**
+ * The snapshot report the native server appends to a tree it shaped.
+ *
+ * A tree-shaped MCP call appends one JSON object after the tree. `truncated_by`
+ * names the rung a token budget stopped on, and `next_page` is the line to pass
+ * as `page` to continue a paged tree. A default call shapes nothing and carries
+ * no report.
+ */
+export interface TreeSnapshotReport {
+  /** True when a depth limit, a page or an outline removed visible nodes. */
+  truncated: boolean;
+  omitted_nodes: number;
+  omitted_text_nodes: number;
+  geometry_nodes: number;
+  geometry_missing: number;
+  omitted_outside_scope: number;
+  target_missing: boolean;
+  total_nodes: number;
+  total_chars: number;
+  estimated_tokens: number;
+  omitted_actionable_nodes: number;
+  /** True when this payload is an outline rather than the full tree. */
+  outline: boolean;
+  /** The rung a budget forced, or null when the payload fits as asked. */
+  truncated_by: TreeSnapshotRung | null;
+  /** The line the next page starts at, or null when there is no next page. */
+  next_page: number | null;
+  /** Optional annotations the lean rung dropped. Never visible text. */
+  omitted_optional: number;
 }
 
 export interface FlashbrowseErrorOptions {

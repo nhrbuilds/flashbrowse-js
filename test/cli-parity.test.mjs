@@ -61,9 +61,18 @@ const calls = {
   open: (client) => Promise.all([
     client.open("https://example.com", { sessionId: "s1", cdpUrl: "ws://127.0.0.1:1", userDataDir: "/x/profile", ...tree }),
     client.open("https://example.com", { bidiUrl: "ws://127.0.0.1:2" }),
+    // `--page` conflicts with `--outline`, so the cursor is measured on a call
+    // of its own rather than folded into the outline fixture.
+    client.open("https://example.com", { autoOutlineTokens: 2_000, page: 2 }),
   ]).then((outputs) => outputs.join("\n")),
-  act: (client) => client.act(3, { sessionId: "s1", action: "tap", value: "v", outline: true, autoOutlineTokens: 4_000, section: "s1" }),
-  dump: (client) => client.dump("https://example.com", { format: "axtree", noPrune: true, strict: true, minWords: 5, ...tree }),
+  act: (client) => Promise.all([
+    client.act(3, { sessionId: "s1", action: "tap", value: "v", outline: true, autoOutlineTokens: 4_000, section: "s1" }),
+    client.act(3, { sessionId: "s1", autoOutlineTokens: 2_000, page: 2 }),
+  ]).then((outputs) => outputs.join("\n")),
+  dump: (client) => Promise.all([
+    client.dump("https://example.com", { format: "axtree", noPrune: true, strict: true, minWords: 5, ...tree }),
+    client.dump("https://example.com", { page: 2 }),
+  ]).then((outputs) => outputs.join("\n")),
   bench: (client) => client.bench(["https://example.com"], { geometry: true }),
   setup: (client) => client.setup({ force: true, chrome: "full" }),
   doctor: (client) => client.doctor({ json: true }),

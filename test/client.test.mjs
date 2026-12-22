@@ -70,6 +70,18 @@ test("passes the tree-shaping options OpenOptions now declares", { skip: !isPosi
   );
 });
 
+test("passes the page cursor OpenOptions now declares", { skip: !isPosix }, async () => {
+  const client = new Flashbrowse({ binaryPath: "/bin/echo" });
+
+  // A page continues a tree a budget cut, so the cursor travels with the
+  // budget that produced it and never with outline, which has no pages.
+  assert.equal(
+    await client.open("https://example.com", { autoOutlineTokens: 2000, page: 120 }),
+    "open https://example.com --auto-outline-tokens 2000 --page 120\n",
+  );
+  assert.equal(await client.open("https://example.com", { page: 1 }), "open https://example.com --page 1\n");
+});
+
 test("passes every dump option the native CLI declares", { skip: !isPosix }, async () => {
   const client = new Flashbrowse({ binaryPath: "/bin/echo" });
 
@@ -90,6 +102,7 @@ test("passes every dump option the native CLI declares", { skip: !isPosix }, asy
     "dump https://example.com --format axtree --min-words 10 --no-prune --strict --geometry --max-depth 3 --target 7 --out tree.txt --auto-outline-tokens 500 --section s1 --outline\n",
   );
   assert.equal(await client.dump("https://example.com"), "dump https://example.com\n");
+  assert.equal(await client.dump("https://example.com", { page: 40 }), "dump https://example.com --page 40\n");
 });
 
 test("passes bench geometry and the setup Chrome variant", { skip: !isPosix }, async () => {
@@ -113,6 +126,10 @@ test("passes the outline options act takes for its refreshed tree", { skip: !isP
     "act 5 --session-id s1 --auto-outline-tokens 800 --section s3 --outline\n",
   );
   assert.equal(await client.act(5, { sessionId: "s1", action: "click" }), "act 5 --session-id s1 --action click\n");
+  assert.equal(
+    await client.act(5, { sessionId: "s1", autoOutlineTokens: 800, page: 240 }),
+    "act 5 --session-id s1 --auto-outline-tokens 800 --page 240\n",
+  );
 });
 
 test("passes the BiDi endpoint to the MCP server", { skip: !isPosix }, async () => {

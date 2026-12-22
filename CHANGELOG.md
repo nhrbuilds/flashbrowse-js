@@ -6,6 +6,25 @@ stable SemVer versions. The browser controller itself is documented in the
 [native flashbrowse changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md),
 and each entry here names the native release the wrapper ships.
 
+## [Unreleased]
+
+### Added
+
+- **The page cursor.** `open`, `dump` and `act` take `page` (`--page N`), the
+  line a paged tree reports as `page=<line>`. A tree a token budget cut ends
+  with that cursor, and the typed API could not continue it.
+- **A typed snapshot report.** `readTreeSnapshotReport(result)` returns the
+  report a tree-shaped MCP call appends as a `TreeSnapshotReport`, so
+  `truncated_by` and `next_page` are read without casting out of `unknown`.
+
+### Changed (documentation)
+
+- `autoOutlineTokens` is documented as a ceiling that returns the largest
+  payload which fits, through the compact, lean, paged and outline rungs, and
+  names the rung in `truncated_by`, instead of the all-or-nothing outline it
+  described before. `--page`, `truncated_by` and `next_page` are now
+  documented, and the global CLI option list is complete.
+
 ## [1.6.2]
 
 Ships native flashbrowse `v1.12.2`, a patch release for the marked capture's

@@ -1,6 +1,7 @@
 export { Flashbrowse } from "./controllers/flashbrowse-client.js";
 export { FlashbrowseError } from "./errors.js";
 export { FlashbrowseMcpClient, FlashbrowseMcpError, mcpClientDefaults } from "./services/mcp-client.js";
+export { readTreeSnapshotReport } from "./utils/snapshot-report.js";
 export type {
   ActOptions,
   BenchOptions,
@@ -31,5 +32,7 @@ export type {
   StealthProfile,
   TreeFormat,
   TreeRenderOptions,
+  TreeSnapshotReport,
+  TreeSnapshotRung,
   UpdateOptions,
 } from "./types/index.js";

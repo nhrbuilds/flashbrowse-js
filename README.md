@@ -150,7 +150,36 @@ try {
 
 `callTool` resolves for a tool failure too: the server reports one as a successful response carrying `isError: true`, which is what MCP specifies. Check `result.isError` before reading `result.content`.
 
-The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.6.2` bundles flashbrowse `v1.12.2`. `--tree-format compact` is an opt-in role-coded grammar, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line; `open` and `dump` take all of them as `treeFormat`, `target` and `out`. `--outline`, `--auto-outline-tokens` and `--section` are the opt-in context-budget mode, which answers a large page with a structural outline of section handles and exact subtree sizes instead of the whole tree. See the [wrapper changelog](CHANGELOG.md) for the 1.6.x fixes and the [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md) for the controller itself. This example opens a page, exports it to PDF, and closes the MCP process:
+A tree-shaped tool call (`browser_open`, `browser_act`, `browser_snapshot` and the other tree-returning tools) takes `auto_outline_tokens` and `page` as arguments, and appends a JSON report after the tree. `readTreeSnapshotReport` returns that report as a typed `TreeSnapshotReport`: `truncated_by` names the rung a budget stopped on (`compact`, `lean`, `paged` or `outline`, or `null` when the tree fit as asked) and `next_page` is the line to pass back as `page`:
+
+```ts
+import { Flashbrowse, readTreeSnapshotReport } from "@nhrbuilds/flashbrowse";
+
+const browser = new Flashbrowse();
+const mcp = await browser.startMcpClient();
+
+try {
+  let result = await mcp.callTool("browser_open", {
+    url: "https://example.com",
+    auto_outline_tokens: 2_000,
+  });
+  let report = readTreeSnapshotReport(result);
+
+  while (report?.next_page != null) {
+    result = await mcp.callTool("browser_open", {
+      url: "https://example.com",
+      auto_outline_tokens: 2_000,
+      page: report.next_page,
+    });
+    console.log(result.content);
+    report = readTreeSnapshotReport(result);
+  }
+} finally {
+  await mcp.close();
+}
+```
+
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.6.2` bundles flashbrowse `v1.12.2`. `--tree-format compact` is an opt-in role-coded grammar, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line; `open` and `dump` take all of them as `treeFormat`, `target` and `out`. `--auto-outline-tokens` is the opt-in context budget: it returns the whole lossless tree when that fits, and otherwise the largest payload that does, moving through a ladder (the compact grammar, then that grammar without optional annotations, then one page of whole subtrees with a cursor, then an outline of section handles) and naming the rung it stopped on in `truncated_by`. A page ends with a `page=<line>` cursor, which the `--page` option continues. `--outline` asks for the structural outline itself, and `--section` reads one handle from it. See the [wrapper changelog](CHANGELOG.md) for the 1.6.x fixes and the [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md) for the controller itself. This example opens a page, exports it to PDF, and closes the MCP process:
 
 ```ts
 import { Flashbrowse } from "@nhrbuilds/flashbrowse";
@@ -207,6 +236,7 @@ Common commands:
 | --- | --- |
 | `flashbrowse open <url>` | Open a page and print its action tree |
 | `flashbrowse open <url> --session-id research` | Keep a browser session for later actions |
+| `flashbrowse open <url> --auto-outline-tokens 2000 --page 1241` | Continue a tree a token budget paged |
 | `flashbrowse act <id> --session-id research --action click` | Act on an ID from the current tree |
 | `flashbrowse close --session-id research` | Close a persistent session |
 | `flashbrowse dump <url> --format markdown` | Extract page content in a selected format |
@@ -215,7 +245,7 @@ Common commands:
 | `flashbrowse doctor` | Check browser and runtime setup |
 | `flashbrowse stats --json` | Print operation metrics as JSON |
 
-The CLI accepts global options such as `--chrome-path`, `--resource-policy`, `--stealth-profile`, `--tree-format`, `--no-sandbox`, `--allow-file`, `--verbose`, and `--log-format`. Run `flashbrowse <command> --help` for command options. The full command guide is in the [Rust usage documentation](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
+The CLI accepts global options such as `--engine`, `--chrome-path`, `--firefox-path`, `--chrome-variant`, `--resource-policy`, `--text-only`, `--full-render`, `--stealth-profile`, `--tree-format`, `--no-sandbox`, `--allow-file`, `--wss-ca-file`, `--wss-insecure`, `--verbose`, and `--log-format`. Run `flashbrowse <command> --help` for command options. The full command guide is in the [Rust usage documentation](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
 
 ### MCP client configuration
 
@@ -273,7 +303,7 @@ The wrapper selects an executable in this order:
 
 Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations, or set `engine` and `firefoxPath` to drive Firefox instead. Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `noSandbox`, `allowFile`, `treeFormat`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
 
-`open` and `dump` also take the options that shape the tree they render: `geometry`, `maxDepth`, `target`, `out`, `outline`, `autoOutlineTokens`, and `section`. `act` takes the three outline options, because it returns a refreshed tree too. `dump` adds `strict` and `minWords`, `bench` takes `geometry`, and `setup` takes `chrome`. Every one of them maps to the CLI flag of the same name, so `open(url, { outline: true })` runs `flashbrowse open <url> --outline`.
+`open` and `dump` also take the options that shape the tree they render: `geometry`, `maxDepth`, `target`, `out`, `outline`, `autoOutlineTokens`, `section`, and `page`. `act` takes the four budget options, because it returns a refreshed tree too: `outline`, `autoOutlineTokens`, `section`, and `page`. `dump` adds `strict` and `minWords`, `bench` takes `geometry`, and `setup` takes `chrome`. Every one of them maps to the CLI flag of the same name, so `open(url, { outline: true })` runs `flashbrowse open <url> --outline`.
 
 A persistent session id is refused only while the browser that recorded it is still that browser. A record whose browser is gone, such as one left behind by a killed process, is discarded the way the native `open` discards it, so the id is usable again without deleting files from the cache directory.
 
