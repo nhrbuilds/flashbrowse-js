@@ -27,6 +27,7 @@ export function globalArgs(options: FlashbrowseOptions): string[] {
   // value is always spelled out: `--no-sandbox=false` has to reach the browser.
   if (options.noSandbox !== undefined) args.push(`--no-sandbox=${options.noSandbox ? "true" : "false"}`);
   if (options.allowFile !== undefined) args.push(`--allow-file=${options.allowFile ? "true" : "false"}`);
+  if (options.allowLinkLocal !== undefined) args.push(`--allow-link-local=${options.allowLinkLocal ? "true" : "false"}`);
   appendValue(args, "--tree-format", options.treeFormat);
   if (options.verbose) args.push("--verbose");
   appendValue(args, "--log-format", options.logFormat);

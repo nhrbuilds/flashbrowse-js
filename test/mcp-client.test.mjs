@@ -38,6 +38,7 @@ while IFS= read -r line; do
       head -c 1100000 /dev/zero | tr '\\000' x
       printf '"}}\\n'
       ;;
+    *'"method":"test/kinded"'*) printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32603,"message":"action id [3] does not match the tree that was printed","data":{"kind":"action_tree_moved"}}}\\n' "$id" ;;
     *'"method":"test/malformed"'*) printf 'not json\\n' ;;
     *'"method":"notifications/cancelled"'*) printf '{"jsonrpc":"2.0","method":"test/cancelled","params":{"reason":"test cancellation"}}\\n' ;;
     *'"method":"notifications/initialized"'*) ;;
@@ -281,4 +282,32 @@ test("waits longer for initialize than the server's own startup probe", () => {
   assert.ok(mcpClientDefaults.initializeTimeoutMs > 15_000);
   assert.equal(mcpClientDefaults.initializeTimeoutMs, 20_000);
   assert.ok(mcpClientDefaults.requestTimeoutMs - 120_000 > 0, "tool calls keep a head start over the server's 120 second budget");
+});
+
+test("surfaces the stable error class the server sends", { skip: skipOnWindows }, async () => {
+  const { directory, executable } = await makeServer();
+  try {
+    const client = await new Flashbrowse({ binaryPath: executable }).startMcpClient();
+    try {
+      await assert.rejects(client.request("test/kinded"), (error) => {
+        assert.ok(error instanceof FlashbrowseMcpError);
+        assert.equal(error.kind, "action_tree_moved");
+        assert.deepEqual(error.data, { kind: "action_tree_moved" });
+        assert.equal(error.code, -32603);
+        return true;
+      });
+      // An error without a class stays readable and carries no kind, so a
+      // caller can tell "the server named this" from "it did not".
+      await assert.rejects(client.request("test/unknown"), (error) => {
+        assert.ok(error instanceof FlashbrowseMcpError);
+        assert.equal(error.code, -32601);
+        assert.equal(error.kind, undefined);
+        return true;
+      });
+    } finally {
+      await client.close();
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

@@ -7,6 +7,7 @@ import { terminateProcess } from "../utils/terminate-process.js";
 import { setTimeout as delay } from "node:timers/promises";
 import type {
   McpClientOptions,
+  McpErrorKind,
   McpInitializeResult,
   McpListToolsResult,
   McpNotification,
@@ -91,6 +92,12 @@ export class FlashbrowseMcpError extends Error {
   readonly method?: string;
   readonly data?: unknown;
   readonly stderr?: string;
+  /**
+   * The stable class the server puts in `error.data.kind`, when it sent one.
+   * The union names the classes this release knows; the server adds one without
+   * a breaking change, so match the string rather than assuming it is closed.
+   */
+  readonly kind?: McpErrorKind | (string & {});
 
   constructor(message: string, options: { code?: number; method?: string; data?: unknown; stderr?: string; cause?: unknown } = {}) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
@@ -99,6 +106,8 @@ export class FlashbrowseMcpError extends Error {
     this.method = options.method;
     this.data = options.data;
     this.stderr = options.stderr;
+    const kind = asRecord(options.data)?.kind;
+    if (typeof kind === "string") this.kind = kind;
   }
 }
 

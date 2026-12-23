@@ -53,6 +53,19 @@ test("passes the v1.11.0 global options to the native CLI", { skip: !isPosix }, 
   );
 });
 
+test("passes the link-local opt-in to the native CLI", { skip: !isPosix }, async () => {
+  // The switch takes an optional boolean and only accepts the joined form, so
+  // the value is always spelled out.
+  assert.equal(
+    await new Flashbrowse({ binaryPath: "/bin/echo", allowLinkLocal: true }).open("https://example.com"),
+    "--allow-link-local=true open https://example.com\n",
+  );
+  assert.equal(
+    await new Flashbrowse({ binaryPath: "/bin/echo", allowLinkLocal: false }).doctor(),
+    "--allow-link-local=false doctor\n",
+  );
+});
+
 test("passes the tree-shaping options OpenOptions now declares", { skip: !isPosix }, async () => {
   const client = new Flashbrowse({ binaryPath: "/bin/echo" });
 

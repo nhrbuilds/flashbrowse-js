@@ -50,6 +50,7 @@ const globals = {
   stealthProfile: "windows",
   noSandbox: true,
   allowFile: true,
+  allowLinkLocal: true,
   treeFormat: "compact",
   verbose: true,
   logFormat: "json",

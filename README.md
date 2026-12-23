@@ -150,6 +150,8 @@ try {
 
 `callTool` resolves for a tool failure too: the server reports one as a successful response carrying `isError: true`, which is what MCP specifies. Check `result.isError` before reading `result.content`.
 
+A request the server refuses rejects with `FlashbrowseMcpError`, and `error.kind` is the stable class the server put in `error.data.kind`, such as `timeout`, `browser_unreachable`, `action_not_found` or `action_tree_moved`. Branch on the class rather than the message: a new class is additive, so handle a name the code does not know.
+
 A tree-shaped tool call (`browser_open`, `browser_act`, `browser_snapshot` and the other tree-returning tools) takes `auto_outline_tokens` and `page` as arguments, and appends a JSON report after the tree. `readTreeSnapshotReport` returns that report as a typed `TreeSnapshotReport`: `truncated_by` names the rung a budget stopped on (`compact`, `lean`, `paged` or `outline`, or `null` when the tree fit as asked) and `next_page` is the line to pass back as `page`:
 
 ```ts
@@ -245,7 +247,7 @@ Common commands:
 | `flashbrowse doctor` | Check browser and runtime setup |
 | `flashbrowse stats --json` | Print operation metrics as JSON |
 
-The CLI accepts global options such as `--engine`, `--chrome-path`, `--firefox-path`, `--chrome-variant`, `--resource-policy`, `--text-only`, `--full-render`, `--stealth-profile`, `--tree-format`, `--no-sandbox`, `--allow-file`, `--wss-ca-file`, `--wss-insecure`, `--verbose`, and `--log-format`. Run `flashbrowse <command> --help` for command options. The full command guide is in the [Rust usage documentation](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
+The CLI accepts global options such as `--engine`, `--chrome-path`, `--firefox-path`, `--chrome-variant`, `--resource-policy`, `--text-only`, `--full-render`, `--stealth-profile`, `--tree-format`, `--no-sandbox`, `--allow-file`, `--allow-link-local`, `--wss-ca-file`, `--wss-insecure`, `--verbose`, and `--log-format`. Run `flashbrowse <command> --help` for command options. The full command guide is in the [Rust usage documentation](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
 
 ### MCP client configuration
 
@@ -301,7 +303,9 @@ The wrapper selects an executable in this order:
 3. The optional executable package for the current platform.
 4. A standalone `flashbrowse` executable on `PATH`.
 
-Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations, or set `engine` and `firefoxPath` to drive Firefox instead. Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `noSandbox`, `allowFile`, `treeFormat`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
+Set `chromePath` in the API or `CHROME_PATH` in the environment when Chrome is installed outside the usual locations, or set `engine` and `firefoxPath` to drive Firefox instead. Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `noSandbox`, `allowFile`, `allowLinkLocal`, `treeFormat`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
+
+A link-local or cloud metadata address is refused by default, because the instance metadata service answers one with the machine's credentials; `allowLinkLocal` (`--allow-link-local`) is the explicit opt-in, and RFC1918 addresses and `localhost` stay reachable.
 
 `open` and `dump` also take the options that shape the tree they render: `geometry`, `maxDepth`, `target`, `out`, `outline`, `autoOutlineTokens`, `section`, and `page`. `act` takes the four budget options, because it returns a refreshed tree too: `outline`, `autoOutlineTokens`, `section`, and `page`. `dump` adds `strict` and `minWords`, `bench` takes `geometry`, and `setup` takes `chrome`. Every one of them maps to the CLI flag of the same name, so `open(url, { outline: true })` runs `flashbrowse open <url> --outline`.
 

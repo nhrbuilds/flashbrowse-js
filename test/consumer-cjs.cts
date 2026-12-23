@@ -1,6 +1,6 @@
 import flashbrowse = require("@nhrbuilds/flashbrowse");
 
-const browser = new flashbrowse.Flashbrowse({ resourcePolicy: "full-render", treeFormat: "text", noSandbox: false });
+const browser = new flashbrowse.Flashbrowse({ resourcePolicy: "full-render", treeFormat: "text", noSandbox: false, allowLinkLocal: true });
 const result: Promise<string> = browser.open("https://example.com");
 const treeOptions: flashbrowse.TreeRenderOptions = { geometry: true, maxDepth: 2, target: 9, outline: true, autoOutlineTokens: 2_000, section: "s1" };
 const pagedOptions: flashbrowse.ActOptions = { sessionId: "example-session", autoOutlineTokens: 2_000, page: 2 };
@@ -12,6 +12,7 @@ const benchOptions: flashbrowse.BenchOptions = { geometry: true };
 const options: flashbrowse.McpClientOptions = { requestTimeoutMs: 125_000, initializeTimeoutMs: 20_000 };
 const client: Promise<flashbrowse.FlashbrowseMcpClient> = browser.startMcpClient({}, {}, options);
 const error: flashbrowse.FlashbrowseMcpError | undefined = undefined;
+const errorKind: flashbrowse.McpErrorKind | string | undefined = (error as flashbrowse.FlashbrowseMcpError | undefined)?.kind;
 const opened: Promise<string> = browser.open("https://example.com", openOptions);
 const dumped: Promise<string> = browser.dump("https://example.com", dumpOptions);
 const outlineOptions: flashbrowse.OutlineOptions = { outline: true, autoOutlineTokens: 1_500, section: "s1" };
@@ -27,6 +28,7 @@ void continued;
 void benched;
 void setup;
 void error;
+void errorKind;
 void client.then(async (mcp) => {
   const tools: Promise<flashbrowse.McpListToolsResult> = mcp.listTools();
   const called: Promise<flashbrowse.McpToolCallResult> = mcp.callTool("browser_open", { url: "https://example.com", auto_outline_tokens: 2_000 });

@@ -44,6 +44,12 @@ export interface GlobalCliOptions {
   noSandbox?: boolean;
   /** Allow `file://` URLs, or `false` to keep them closed when the environment allows them. */
   allowFile?: boolean;
+  /**
+   * Open a link-local or cloud metadata address, or `false` to keep it closed.
+   * The instance metadata service answers there with the machine's credentials,
+   * so it is refused by default; `FLASHBROWSE_ALLOW_LINK_LOCAL=1` does the same.
+   */
+  allowLinkLocal?: boolean;
   /** Text grammar for a rendered tree: `text` (default) or `compact`. */
   treeFormat?: TreeFormat;
   verbose?: boolean;
@@ -223,6 +229,45 @@ export interface McpToolCallResult {
   isError?: boolean;
   [key: string]: unknown;
 }
+
+/**
+ * The stable class of an MCP failure, from `error.data.kind`.
+ *
+ * A client branches on this name instead of matching the message, which is
+ * prose. The set is part of the protocol surface: a new name is additive and a
+ * rename is breaking, so a caller that must tolerate a class it does not know
+ * handles any other string rather than assuming this list is closed.
+ */
+export type McpErrorKind =
+  | "browser"
+  | "browser_unreachable"
+  | "serialization"
+  | "action_not_found"
+  | "action_tree_moved"
+  | "action_id_exhausted"
+  | "action_unavailable"
+  | "action_refused"
+  | "invalid_params"
+  | "navigation_failed"
+  | "navigation_stale"
+  | "url_refused"
+  | "http_auth_refused"
+  | "evaluation_failed"
+  | "storage_state_refused"
+  | "cookie_refused"
+  | "timeout"
+  | "unsupported_engine"
+  | "unsupported_on_engine"
+  | "screenshot_marks_failed"
+  | "target_not_found"
+  | "target_ambiguous"
+  | "target_not_actionable"
+  | "select_failed"
+  | "context_not_disposed"
+  | "request_too_large"
+  | "parse"
+  | "io"
+  | "internal";
 
 /** The rung a token budget forced a tree onto, as `truncated_by` reports it. */
 export type TreeSnapshotRung = "compact" | "lean" | "paged" | "outline";

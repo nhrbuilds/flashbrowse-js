@@ -151,7 +151,7 @@ flashbrowse doctor
 flashbrowse stats --json
 ```
 
-Use `flashbrowse <command> --help` for command options. Global options include `--chrome-path`, `--resource-policy`, `--stealth-profile`, `--verbose`, and `--log-format`. The complete command reference is in the [Rust usage guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
+Use `flashbrowse <command> --help` for command options. Global options include `--chrome-path`, `--resource-policy`, `--stealth-profile`, `--allow-link-local`, `--verbose`, and `--log-format`. The complete command reference is in the [Rust usage guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md).
 
 ## MCP
 
@@ -188,13 +188,15 @@ try {
 }
 ```
 
+A refused request rejects with `FlashbrowseMcpError`, whose `kind` is the stable class the server sent, such as `timeout` or `action_tree_moved`.
+
 The managed client supports `listTools`, `callTool`, `request`, and `notify`. The Rust [MCP guide](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/usage.md) documents browser tools and server options.
 
 ## Browser and executable configuration
 
 Chrome discovery checks `chromePath` or `CHROME_PATH`, then the normal system and managed browser locations. Run `flashbrowse setup` to install the managed browser. Use `FLASHBROWSE_BIN` or `binaryPath` to select a custom native executable. Set `engine` to `firefox` with `firefoxPath` to drive Firefox through WebDriver BiDi instead.
 
-Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
+Global API options include `engine`, `chromePath`, `firefoxPath`, `chromeVariant`, `resourcePolicy`, `stealthProfile`, `allowLinkLocal`, `verbose`, `logFormat`, `wssCaFile`, and `wssInsecure`. Per-call options include `signal`, `cwd`, `env`, and `maxOutputBytes`, and `open` and `startMcp` accept `bidiUrl` to attach to a running browser.
 
 The wrapper does not use a shell when it starts the native executable. npm-managed releases are updated with npm:
 

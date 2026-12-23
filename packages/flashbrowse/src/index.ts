@@ -15,6 +15,7 @@ export type {
   GlobalCliOptions,
   LogFormat,
   McpClientOptions,
+  McpErrorKind,
   McpInitializeResult,
   McpListToolsResult,
   McpNotification,
