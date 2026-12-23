@@ -6,16 +6,35 @@ stable SemVer versions. The browser controller itself is documented in the
 [native flashbrowse changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md),
 and each entry here names the native release the wrapper ships.
 
-## [Unreleased]
+## [1.14.0] - 2026-12-23
+
+Ships native flashbrowse `v1.14.0`, which refuses a cloud metadata address and
+names the class of an MCP failure, and carries the wrapper's own 1.13.0
+catch-up. The wrapper version now equals the native version, so the two move
+on one number from here.
 
 ### Added
 
 - **The page cursor.** `open`, `dump` and `act` take `page` (`--page N`), the
-  line a paged tree reports as `page=<line>`. A tree a token budget cut ends
-  with that cursor, and the typed API could not continue it.
+  line a paged tree reports as `page=<line>`. Native 1.13.0 cut a tree by a
+  token budget into pages and the typed API had no way to continue one, so a
+  caller that saw the cursor had to leave the library to follow it.
 - **A typed snapshot report.** `readTreeSnapshotReport(result)` returns the
   report a tree-shaped MCP call appends as a `TreeSnapshotReport`, so
-  `truncated_by` and `next_page` are read without casting out of `unknown`.
+  `truncated_by` (the rung a budget stopped on) and `next_page` (the line the
+  next page starts at) are read without casting out of `unknown`.
+- **The link-local opt-in.** `allowLinkLocal` (`--allow-link-local`, the joined
+  `true`/`false` form the option requires) opens a link-local or cloud metadata
+  address. Native 1.14.0 refuses one by default because the instance metadata
+  service answers on it with the machine's credentials, and
+  `FLASHBROWSE_ALLOW_LINK_LOCAL=1` is the same switch. RFC1918 addresses and
+  `localhost` stay reachable.
+- **A typed error class.** `FlashbrowseMcpError.kind` carries the stable class
+  the server sends in `error.data.kind`, typed as `McpErrorKind`: `timeout`,
+  `browser`, `browser_unreachable`, `action_not_found`, `action_tree_moved`,
+  `navigation_stale`, `target_not_found`, `request_too_large` and the rest of
+  the documented set. A caller branches on a name instead of matching message
+  text, and a class the release does not know arrives as its own string.
 
 ### Changed (documentation)
 
@@ -23,7 +42,8 @@ and each entry here names the native release the wrapper ships.
   payload which fits, through the compact, lean, paged and outline rungs, and
   names the rung in `truncated_by`, instead of the all-or-nothing outline it
   described before. `--page`, `truncated_by` and `next_page` are now
-  documented, and the global CLI option list is complete.
+  documented, with a paging loop for the MCP client, and the global option
+  lists name every real global flag in both READMEs.
 
 ## [1.6.2]
 
