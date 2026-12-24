@@ -181,7 +181,7 @@ try {
 }
 ```
 
-The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.14.0` bundles flashbrowse `v1.14.0`. `--tree-format compact` is an opt-in role-coded grammar, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line; `open` and `dump` take all of them as `treeFormat`, `target` and `out`. `--auto-outline-tokens` is the opt-in context budget: it returns the whole lossless tree when that fits, and otherwise the largest payload that does, moving through a ladder (the compact grammar, then that grammar without optional annotations, then one page of whole subtrees with a cursor, then an outline of section handles) and naming the rung it stopped on in `truncated_by`. A page ends with a `page=<line>` cursor, which the `--page` option continues. `--outline` asks for the structural outline itself, and `--section` reads one handle from it. See the [wrapper changelog](CHANGELOG.md) for the 1.14.0 changes and the [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md) for the controller itself. This example opens a page, exports it to PDF, and closes the MCP process:
+The wrapper ships a pinned native release, so updating the Rust binary requires publishing a matching JS package version. Version `1.14.1` bundles flashbrowse `v1.14.1`. `--tree-format compact` is an opt-in role-coded grammar, `--target` renders one action ID and its descendants instead of the page, and `--out` writes a tree to a file and answers with one summary line; `open` and `dump` take all of them as `treeFormat`, `target` and `out`. `--auto-outline-tokens` is the opt-in context budget: it returns the whole lossless tree when that fits, and otherwise the largest payload that does, moving through a ladder (the compact grammar, then that grammar without optional annotations, then one page of whole subtrees with a cursor, then an outline of section handles) and naming the rung it stopped on in `truncated_by`. A page ends with a `page=<line>` cursor, which the `--page` option continues. `--outline` asks for the structural outline itself, and `--section` reads one handle from it. See the [wrapper changelog](CHANGELOG.md) for the 1.14.0 changes and the [native changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md) for the controller itself. This example opens a page, exports it to PDF, and closes the MCP process:
 
 ```ts
 import { Flashbrowse } from "@nhrbuilds/flashbrowse";
@@ -275,7 +275,7 @@ See the Rust project's [MCP setup guide](https://github.com/nhrbuilds/flashbrows
 ## Performance
 
 These numbers were recorded on the native `v1.11.0` binary, on a Linux machine
-with one browser session at a time; `1.14.0` bundles `v1.14.0`. The
+with one browser session at a time; `1.14.1` bundles `v1.14.1`. The
 [benchmark report](https://github.com/nhrbuilds/flashbrowse/blob/main/docs/benchmarks.md)
 carries the same runs with their methods and conditions.
 
@@ -348,7 +348,7 @@ npm run soak -- --minutes 5
 To pin a newer native release, write the pin from the published GitHub release:
 
 ```sh
-npm run pin:native -- v1.14.0 --wrapper-version 1.14.0
+npm run pin:native -- v1.14.1 --wrapper-version 1.14.1
 ```
 
 The command reads the release metadata, checks every archive against the digest the release publishes, extracts the executable and records its digest too. The pin names the wrapper version it belongs to, and `npm run publish:all` refuses to publish a wrapper version against the native release of another one. Re-pin before every release that ships a newer native binary.
@@ -376,7 +376,7 @@ The command reads the current version from the wrapper package, applies the requ
 
 The pin is a decision a human makes, so the order below is what keeps the wrapper version, the pin, and the Git tag in step. Run the steps from the repository root.
 
-1. Wait for the native release and its GitHub assets to be published, then write the pin: `npm run pin:native -- v1.14.0 --wrapper-version 1.14.0`. The pin records the wrapper version it belongs to, and it reads the published release metadata and archives. Then `npm run prepare:native` fetches the pinned archives again, checks each against the pinned size and digests, and stages the binaries.
+1. Wait for the native release and its GitHub assets to be published, then write the pin: `npm run pin:native -- v1.14.1 --wrapper-version 1.14.1`. The pin records the wrapper version it belongs to, and it reads the published release metadata and archives. Then `npm run prepare:native` fetches the pinned archives again, checks each against the pinned size and digests, and stages the binaries.
 2. Bump the version last: `bun run version:bump --patch`. It accepts the pin change as a release file, so the pin and the version bump land in one commit, and it creates the annotated `vX.Y.Z` tag on that commit. That mode commits only the release files and refuses any other change, so a release that also edits `CHANGELOG.md` or `README.md` runs `bun run version:bump --patch --no-commit`, commits those files with the release, and creates the tag on that commit.
 3. Check before pushing: `npm run check` and `npm run check:native-pin -- --latest`.
 4. Push the commit and the tag: `git push origin main` then `git push origin vX.Y.Z`. `version:bump` pushes nothing, and the tag is what identifies the release commit later, so push both in the same pass.

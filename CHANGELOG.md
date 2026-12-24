@@ -6,6 +6,26 @@ stable SemVer versions. The browser controller itself is documented in the
 [native flashbrowse changelog](https://github.com/nhrbuilds/flashbrowse/blob/main/CHANGELOG.md),
 and each entry here names the native release the wrapper ships.
 
+## [1.14.1] - 2026-12-24
+
+Ships native flashbrowse `v1.14.1`, a patch release for Firefox on Windows
+and for the test and CI harness around it. No wrapper surface changes: the
+typed API, the argv builder, the MCP report types and the MCP error classes
+are the ones 1.14.0 shipped.
+
+### Fixed (native)
+
+- **Firefox on Windows starts its content processes again.** A piped stdout is
+  what Firefox's launcher passes on to its tab subprocesses, so giving it a
+  real pipe and draining it for the life of the process replaces the `NUL`
+  handle that made a tab fail to start and an `open` wait out its 60 second
+  timeout. Both engines are unaffected on other platforms.
+- **A navigate timeout quotes Firefox's own stderr**, so a stalled load says
+  what the browser reported while waiting.
+- **A release tag must point at a green push CI run**, and the macOS legs of a
+  CI run queue behind each other instead of being cancelled by the hosted
+  runner pool.
+
 ## [1.14.0] - 2026-12-23
 
 Ships native flashbrowse `v1.14.0`, which refuses a cloud metadata address and
